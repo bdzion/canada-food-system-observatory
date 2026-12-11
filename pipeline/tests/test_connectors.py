@@ -187,3 +187,29 @@ def test_every_connector_has_a_registry_entry_and_the_reverse():
     from cfso.connectors import CONNECTORS
     from cfso.core import registry
     assert set(CONNECTORS) == set(registry())
+
+
+def test_cgc_reads_file_links_and_newest_week_from_the_commission_page():
+    links, newest = cgc.discover(fixture("cgc_page.html"))
+    assert links["2026-2027"].startswith("https://www.canada.ca/content/dam/cgc-ccg/")
+    assert links["2026-2027"].endswith("grain-stats-weekly-2026-2027.csv")
+    assert links["2024-2025"].endswith("grain-statistics-weekly-2024-2025.csv")  # the older naming
+    assert newest == "2026-12-06"
+
+
+def test_cgc_tries_the_page_link_first_then_both_known_file_names():
+    links, _ = cgc.discover(fixture("cgc_page.html"))
+    c = cgc._candidates("2026-2027", links)
+    assert c[0] == links["2026-2027"] and len(c) == 2  # page link equals the first known name, so no duplicate
+    assert cgc._candidates("2030-2031", {})[1].endswith("grain-statistics-weekly-2030-2031.csv")
+
+
+def test_a_file_behind_its_own_publisher_page_is_reported_late(monkeypatch):
+    from cfso import build
+    monkeypatch.setattr(build, "registry", lambda: {"CA-05": {
+        "provider": "Canadian Grain Commission", "dataset": "d", "documentation_url": "u", "endpoint": "e",
+        "licence": "l", "evidence_class": "observation", "expected_frequency": "weekly", "stale_after_days": 9999,
+        "status": "validated_connector"}})
+    ext = {"CA-05": {"observation_end": "2026-10-04", "page_latest_week_end": "2026-12-06", "behind_publisher_days": 63}}
+    (h,) = build.source_health({}, ext)
+    assert h["health"] == "stale" and h["publisher_latest"] == "2026-12-06"

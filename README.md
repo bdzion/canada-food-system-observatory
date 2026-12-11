@@ -31,7 +31,7 @@ The site is written for readers who are new to the topic, such as policy staff. 
 | CA-01 | ECCC MSC GeoMet, weather alerts | Alerts in effect (also checked live in the browser) |
 | CA-03 | AAFC InfoHort daily wholesale prices (and archives since 2018) | Produce prices compared with earlier years |
 | CA-04 | Statistics Canada WDS: CPI 18-10-0004-01, LFS wages 14-10-0063-01 | Inflation adjustment; food prices compared with wages |
-| CA-05 | Canadian Grain Commission, Grain Statistics Weekly | Commercial grain stocks and terminal exports |
+| CA-05 | Canadian Grain Commission, Grain Statistics Weekly (canada.ca; file links read from the Commission's page on every run) | Commercial grain stocks and exports from licensed terminal elevators (narrower than the Commission's all-exports summary) |
 | CA-06 | Recalls and Safety Alerts open data (CFIA records) | Food recalls |
 | CA-07 | Government of Canada News Centre (AAFC, CFIA, Public Safety) | Official announcements |
 | GL-01 | UN Comtrade public API | Where Canada's imports come from |
