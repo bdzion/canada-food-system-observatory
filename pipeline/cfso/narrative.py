@@ -87,7 +87,7 @@ def situation(release_id: str, now: datetime, inds: list[dict], events: dict, li
     if g["grain_stocks"]:
         head.append({"theme": "Grain in storage", "text": g["grain_stocks"]["headline"]["text"] + note(g["grain_stocks"]), "evidence": ["grain_stocks"], "link": "/indicators/grain_stocks"})
     if g["grain_exports"]:
-        head.append({"theme": "Grain shipped", "text": g["grain_exports"]["headline"]["text"] + note(g["grain_exports"]), "evidence": ["grain_exports"], "link": "/indicators/grain_exports"})
+        head.append({"theme": "Grain exported", "text": g["grain_exports"]["headline"]["text"] + note(g["grain_exports"]), "evidence": ["grain_exports"], "link": "/indicators/grain_exports"})
     if g["produce_prices"]:
         head.append({"theme": "Fresh produce", "text": g["produce_prices"]["headline"]["text"] + note(g["produce_prices"]), "evidence": ["produce_prices"], "link": "/indicators/produce_prices"})
     if g["food_affordability"]:

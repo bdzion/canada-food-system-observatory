@@ -90,6 +90,9 @@ def source_health(log: dict, extracts: dict) -> list[dict]:
             health = "error"
         elif age is not None and age > reg["stale_after_days"]:
             health = "stale"
+        elif (ext.get("behind_publisher_days") or 0) > 7:
+            # The publisher lists newer data than its file holds (see the CGC connector).
+            health = "stale"
         else:
             health = "ok"
         out.append({
@@ -103,6 +106,8 @@ def source_health(log: dict, extracts: dict) -> list[dict]:
             "retrieved_at": ext.get("retrieved_at") if ext else None,
             "last_attempt_at": st.get("last_attempt_at"), "last_success_at": st.get("last_success_at"),
             "error": st.get("error"),
+            "behind_publisher_days": (ext or {}).get("behind_publisher_days"),
+            "publisher_latest": (ext or {}).get("page_latest_week_end"),
         })
     return out
 
@@ -146,6 +151,9 @@ def mark_lateness(inds: list[dict], sources: list[dict], today: date) -> None:
         if s["health"] == "unavailable":
             note = (f"{_the(s['provider'])} could not be read at all in this update, so there is no current figure. "
                     "Treat it as missing, not as unchanged.")
+        elif (s.get("behind_publisher_days") or 0) > 7 and s.get("publisher_latest"):
+            note = (f"{_the(s['provider'])} lists figures to {long_date(s['publisher_latest'])}, but its data file stops at "
+                    f"{long_date(s['observation_end'])}. This is the last figure in the file, not a current one.")
         else:
             note = (f"{_the(s['provider'])} normally publishes {rhythm}, but has published nothing since "
                     f"{long_date(s['observation_end'])}"
@@ -229,23 +237,26 @@ def build_indicators(ex: dict) -> tuple[list[dict], dict[str, dict]]:
     if "CA-05" in ex:
         add(grain_indicator, ex["CA-05"], "stocks_total", ind_id="grain_stocks", title="Grain in storage", role="buffer",
             question="Is there more or less grain in the country's elevators and ports than usual for this time of year?",
-            definition=("Wheat, canola and other grains held in licensed grain elevators across the Prairies and at port terminals, "
-                        "as reported each week by the Canadian Grain Commission."),
+            definition=("Wheat, canola and other grains held in licensed elevators: country elevators on the Prairies, processing "
+                        "plants and port terminals. The Canadian Grain Commission reports these 'commercial stocks' each week."),
             how=("We add up all grain in storage at the end of the latest week and compare the total with the same week "
                  "in each of the past five crop years."),
             not_show=("Grain still on farms, which is most of Canada's grain, and food further along the chain. A high number can mean "
-                      "a comfortable reserve, or grain that cannot move. Read it alongside grain shipped through ports."),
-            sentence="Grain elevators and port terminals held {v} million tonnes of grain in {span}.",
+                      "a comfortable reserve, or grain that cannot move. Read it alongside grain exported from port terminals."),
+            sentence="Licensed grain elevators, processing plants and port terminals held {v} million tonnes of grain in {span}.",
             sub={"stocks_primary": "In country elevators on the Prairies", "stocks_ports": "In port terminals"})
-        add(grain_indicator, ex["CA-05"], "exports_week", ind_id="grain_exports", title="Grain shipped through ports", role="flow",
-            question="Is grain leaving Canada's ports at a normal pace?",
-            definition=("Grain and oilseeds shipped abroad from port terminals in Vancouver, Prince Rupert, Thunder Bay, "
-                        "the St. Lawrence and elsewhere, reported each week by the Canadian Grain Commission."),
+        add(grain_indicator, ex["CA-05"], "exports_week", ind_id="grain_exports", title="Grain exported from port terminals", role="flow",
+            question="Is grain leaving Canada's port terminals at a normal pace?",
+            definition=("Grain and oilseeds exported from licensed terminal elevators at Vancouver, Prince Rupert, Thunder Bay, "
+                        "the St. Lawrence and other ports, by ship overseas and by lake vessel, rail or truck to the United States. "
+                        "This is the Canadian Grain Commission's terminal exports table, reported each week."),
             how=("We add up the latest four weeks, because ships arrive unevenly, and compare the total with the same "
                  "four weeks in each of the past five crop years."),
             not_show=("Why the pace changed. A slowdown can come from rail or port problems, weather, a smaller harvest or weaker sales. "
-                      "Grain sent to the United States by rail or truck is not included."),
-            sentence="Ports shipped {v} million tonnes of grain abroad in {span}.", rolling=4)
+                      "It also leaves out grain exported straight from inland elevators, by producer cars or in containers. The "
+                      "Commission's weekly summary counts those too, so its total for all exports is a little higher: for the week "
+                      "ending 6 December 2026, about 1.19 million tonnes, against 1.15 million tonnes from port terminals."),
+            sentence="Port terminals exported {v} million tonnes of grain in {span}.", rolling=4)
     if "CA-03" in ex:
         add(produce_indicator, ex["CA-03"], ex.get("CA-04"))
     if "CA-04" in ex:

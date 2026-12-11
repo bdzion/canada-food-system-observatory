@@ -56,9 +56,9 @@ sources:
 
   - id: CA-05
     provider: Canadian Grain Commission
-    dataset: Weekly grain statistics
-    documentation_url: https://www.grainscanada.gc.ca/en/grain-research/statistics/grain-statistics-weekly/
-    endpoint: https://www.grainscanada.gc.ca/en/grain-research/statistics/grain-statistics-weekly/{crop_year}/gsw-shg-en.csv
+    dataset: "Grain Statistics Weekly (crop-year CSV; file links read from the Commission's canada.ca page each run)"
+    documentation_url: https://www.canada.ca/en/grain-commission/services/statistics/grain-statistics-weekly.html
+    endpoint: https://www.canada.ca/content/dam/cgc-ccg/documents/statistiques-statistics/grain-statistics-weekly/{crop_year}/grain-stats-weekly-{crop_year}.csv
     access_type: csv_download
     licence: Open Government Licence – Canada
     licence_url: https://open.canada.ca/en/open-government-licence-canada
