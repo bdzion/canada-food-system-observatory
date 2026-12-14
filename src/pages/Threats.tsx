@@ -1,10 +1,13 @@
 // Step 3: the threats. What could go wrong, what is showing up now, and what acting early could save.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import AlertMap from "../components/AlertMap";
 import { Evidence } from "../components/Badges";
 import Cascade, { CascadeLine } from "../components/Cascade";
 import IndicatorCard from "../components/IndicatorCard";
 import LineChart, { Legend } from "../components/LineChart";
-import { StepFoot, StepHead } from "../components/Steps";
+import { Crumb, StepFoot, StepHead } from "../components/Steps";
+import { longDate } from "../lib/format";
+import { liveWeather, type LiveAlerts } from "../lib/live";
 import { GROUP_PLAIN, ORIGIN_PLAIN, TEST_LIVE, TEST_TITLE } from "../content/plain";
 import { SCEN, MODELLED, MODEL_CARDS, CATS, REG, SIG, fmtM, fmtDay, CHECKED } from "../legacy/core.js";
 import { useData } from "../lib/data";
@@ -15,58 +18,129 @@ import { getGuess, saveGuess } from "../lib/visit";
 const S: any = SCEN;
 const BAND: Record<string, string> = { High: "High concern", Moderate: "Moderate concern", Low: "Lower concern" };
 
-export function ThreatsHub() {
+function useThreatData() {
   const { data: ev } = useData<{ items: EventItem[] }>("events.json");
   const { data: og } = useData<{ items: any[] }>("ongoing.json");
   const { data: tr } = useData<Transmission>("transmission.json");
-  const [open, setOpen] = useState<string | null>(null);
-  const chains = tr?.chains || [];
-  const byId: Record<string, Chain> = Object.fromEntries(chains.map((c) => [c.id, c]));
-  const moving = chains.filter((c) => c.stage_reached);
+  return { ev, og, tr };
+}
+
+/* 3.1 What is happening now: ongoing disruptions, warnings at home, disasters abroad. */
+export function NowPage() {
+  const { ev, og } = useThreatData();
+  const { data: geo } = useData("weather-alerts.geojson");
+  const [live, setLive] = useState<LiveAlerts | null>(null);
+  const [liveErr, setLiveErr] = useState(false);
+  useEffect(() => {
+    const ac = new AbortController();
+    liveWeather(ac.signal).then(setLive, () => setLiveErr(true));
+    return () => ac.abort();
+  }, []);
   const items = ev?.items || [];
   const nWarn = items.filter((e) => e.kind === "weather_alert").length;
-  const nRecent = items.filter((e) => (e.kind === "recall" || e.kind === "gov_notice") && (e.date || "") >= new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)).length;
+  const since = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+  const nRecent = items.filter((e) => (e.kind === "recall" || e.kind === "gov_notice") && (e.date || "") >= since).length;
   const abroad = items.filter((e) => e.kind === "global_hazard");
   const linked = abroad.filter((e) => e.canada_link?.level === "L1").length;
+  const notices = items.filter((e) => e.kind === "recall" || e.kind === "gov_notice").slice(0, 6);
   return (
     <>
-      <StepHead n={3} />
-      <p style={{ maxWidth: "75ch" }}>A threat is anything that could break a link in the chain: bad weather, an animal disease, a strike, a cyberattack, a trade dispute. Some start in Canada, others abroad. This step lists the {(REG as any[]).length} threats we track, shows which ones are showing up now, and lets you test what acting early could save.</p>
-
-      <h2>Is anything happening now?</h2>
-      {(og?.items || []).map((o) => (
-        <a key={o.id} className="card ongoing" href={href("/threats/ongoing")} style={{ display: "block" }}>
-          <span className="tag">Ongoing disruption · day {o.days}</span>
-          <h4 style={{ marginTop: 8 }}>{o.title}</h4>
-          <p>{o.live.text}</p>
-        </a>
-      ))}
-      <div className="grid2">
-        <a className="card" href={href("/threats/warnings")}>
-          <div className="meta"><Evidence cls="official_alert" /><Evidence cls="official_notice" /></div>
-          <h4>Warnings and notices in Canada</h4>
-          <p>{nWarn} weather alert{nWarn === 1 ? "" : "s"} in effect, and {nRecent} food recall{nRecent === 1 ? "" : "s"} and government announcement{nRecent === 1 ? "" : "s"} in the last 30 days.</p>
-        </a>
-        <a className="card" href={href("/threats/abroad")}>
-          <div className="meta"><Evidence cls="official_alert" /><Evidence cls="supplier_link" /></div>
-          <h4>Disasters abroad, and whether Canada buys from those places</h4>
-          <p>{abroad.length} serious disaster{abroad.length === 1 ? "" : "s"} listed in recent weeks; {linked} in countries that supply food or farm supplies to Canada.</p>
-        </a>
+      <StepHead id="3.1" />
+      <p style={{ maxWidth: "75ch" }}>A threat is anything that could break a link in the chain: bad weather, an animal disease, a strike, a cyberattack, a trade dispute. Some start in Canada, others abroad. This page shows what is under way now, in three places to look.</p>
+      <div className="where3" role="list">
+        <a role="listitem" href={href("/threats/ongoing")}><span className="sn">A</span><b>Ongoing disruptions</b><span>{(og?.items || []).length ? `${(og?.items || []).length} under way` : "None recorded"}</span></a>
+        <a role="listitem" href={href("/threats/warnings")}><span className="sn">B</span><b>Warnings in Canada</b><span>{nWarn} weather alerts · {nRecent} recalls and notices in 30 days</span></a>
+        <a role="listitem" href={href("/threats/abroad")}><span className="sn">C</span><b>Disasters abroad</b><span>{abroad.length} listed · {linked} in countries that supply Canada</span></a>
       </div>
 
-      <h2 style={{ marginTop: 24 }}>How far has anything travelled along a chain?</h2>
-      <p className="small muted" style={{ maxWidth: "75ch" }}>
-        For each of the seven threats below we have written out the chain of knock-on effects, from the first
-        pressure outside Canada to the moment it reaches a shop shelf, and named the published figures that
-        would show a shock at each link. This is how far those figures say anything has got.{" "}
-        {tr ? (moving.length
-          ? <>Of the {chains.length} chains, {moving.length === 1 ? "one shows" : `${moving.length} show`} readings
-            that have moved along {moving.length === 1 ? "it" : "them"}.</>
-          : <>None of the {chains.length} chains shows readings that have moved along it.</>) : null}
-      </p>
+      <h2>A. Ongoing disruptions</h2>
+      {(og?.items || []).length ? (og?.items || []).map((o) => (
+        <a key={o.id} className="card ongoing" href={href("/threats/ongoing")} style={{ display: "block" }}>
+          <span className="tag">Ongoing disruption · day {o.days}</span> <Evidence cls="author_judgement" />
+          <h4 style={{ marginTop: 8 }}>{o.title}</h4>
+          <p>{o.live.text}</p>
+          <p className="small">What it could mean for Canada →</p>
+        </a>
+      )) : <p className="empty">No ongoing disruption is recorded at present.</p>}
 
-      <h2 style={{ marginTop: 24 }}>What if? {MODELLED.length} threats you can test</h2>
-      <p className="small muted" style={{ maxWidth: "75ch" }}>Each test is a simple model. It compares doing nothing, waiting until damage is visible, and acting at the first warning signs. You can change the settings. The numbers are illustrations built from stated assumptions, not forecasts. Beside each test you will also see how far the live figures have travelled along that threat's chain. That is a separate reading, and the test itself does not use it: the test runs on the assumptions you set, not on today's data.</p>
+      <h2 style={{ marginTop: 24 }}>B. Warnings in Canada</h2>
+      <div className="grid2">
+        <section className="panel">
+          <h3>Weather warnings in effect</h3>
+          {live ? <p className="small"><span className="dot ok" />Checked just now with Environment and Climate Change Canada: <b>{live.count}</b> alert{live.count === 1 ? "" : "s"}, including {live.warnings} warning{live.warnings === 1 ? "" : "s"}.</p>
+            : <p className="small"><span className="dot stale" />{liveErr ? "Could not reach Environment and Climate Change Canada just now, so this map" : "This map"} shows the alerts at our last update.</p>}
+          <AlertMap geo={live ? live.geo : geo} height={300} />
+          <p className="small muted" style={{ marginTop: 6 }}>Coloured areas are forecast regions, not farmland. Full alert text is on <a href="https://weather.gc.ca/warnings/index_e.html">weather.gc.ca</a>.</p>
+        </section>
+        <section className="panel">
+          <h3>Latest recalls and government notices</h3>
+          <ul className="changes">
+            {notices.map((e) => <li key={e.id}><a href={e.url}>{e.title}</a> <span className="muted small">· {e.issuer} · {longDate(e.date)}</span></li>)}
+          </ul>
+          <p style={{ marginTop: 10 }}><a href={href("/threats/warnings")}>All warnings and notices →</a></p>
+        </section>
+      </div>
+
+      <h2 style={{ marginTop: 24 }}>C. Disasters abroad</h2>
+      <a className="card" href={href("/threats/abroad")} style={{ display: "block" }}>
+        <div className="meta"><Evidence cls="official_alert" /><Evidence cls="supplier_link" /></div>
+        <h4>Could a disaster abroad reach Canada?</h4>
+        <p>{abroad.length} serious disaster{abroad.length === 1 ? "" : "s"} listed in recent weeks; {linked} in countries that supply food or farm supplies to Canada. The page also follows the sea lanes that carry fuel and fertilizer, world prices, and drought in the US states that grow much of our imported produce.</p>
+      </a>
+      <StepFoot id="3.1" />
+    </>
+  );
+}
+
+/* 3.2 How a shock spreads: the chain of knock-on effects for each what-if test. */
+export function ChainsPage() {
+  const { tr } = useThreatData();
+  const chains = tr?.chains || [];
+  const moving = chains.filter((c) => c.stage_reached);
+  return (
+    <>
+      <StepHead id="3.2" />
+      <p style={{ maxWidth: "75ch" }}>A shock rarely stays where it starts. A drought becomes a short harvest, then high feed prices, then dearer meat. For each of the seven what-if tests we have written out this chain of knock-on effects, from the first pressure to the shop shelf, and named the published figures that would show the shock passing each link.</p>
+      <div className="chainfig" role="img" aria-label="How to read a chain: a stage counts only if the stage before it counts too. A stage with no figure stops the chain.">
+        <div className="cf-stage on"><b>First pressure</b><span>e.g. little rain on the Prairies</span></div><span className="cf-arrow" aria-hidden="true">→</span>
+        <div className="cf-stage on"><b>First link hit</b><span>e.g. crops and pasture suffer</span></div><span className="cf-arrow" aria-hidden="true">→</span>
+        <div className="cf-stage"><b>Spreads along the chain</b><span>e.g. feed and transport costs rise</span></div><span className="cf-arrow" aria-hidden="true">→</span>
+        <div className="cf-stage"><b>Reaches people</b><span>e.g. food prices rise</span></div>
+      </div>
+      <p className="small muted" style={{ maxWidth: "75ch" }}>How to read a chain: a stage counts only if the stage before it counts too, so a high price at the shop on its own is not evidence that a shock travelled. A stage with no figure to watch stops the chain; we mark it unwatched, not clear. The details are on the About the data page.</p>
+      <h2>Where each chain stands today</h2>
+      {tr && <p>{moving.length
+        ? <>Of the {chains.length} chains, <b>{moving.length === 1 ? "one shows" : `${moving.length} show`}</b> signs of a shock moving along {moving.length === 1 ? "it" : "them"}.</>
+        : <>None of the {chains.length} chains shows signs of a shock moving along it.</>}</p>}
+      {!tr ? <p className="muted">Loading…</p> : (
+        <div className="grid2">
+          {chains.map((c) => (
+            <a key={c.id} className="card" href={href(`/threats/${c.id}`)}>
+              <h4>{TEST_TITLE[c.id] || c.id}</h4>
+              <CascadeLine chain={c} />
+              <p className="small">See the whole chain and its figures →</p>
+            </a>
+          ))}
+        </div>
+      )}
+      <StepFoot id="3.2" />
+    </>
+  );
+}
+
+/* 3.3 What if? The seven tests. */
+export function TestsPage() {
+  const { tr } = useThreatData();
+  const byId: Record<string, Chain> = Object.fromEntries((tr?.chains || []).map((c) => [c.id, c]));
+  return (
+    <>
+      <StepHead id="3.3" />
+      <p style={{ maxWidth: "75ch" }}>Each test is a simple model of one threat. It compares three choices: doing nothing, waiting until damage is visible, and acting at the first warning signs. You can change the settings. The numbers are illustrations built from stated assumptions, not forecasts.</p>
+      <div className="choices3" role="img" aria-label="Three choices compared in every test: do nothing, wait until damage is visible, act at the first warning signs.">
+        <div style={{ borderTopColor: "var(--base)" }}><b>Do nothing</b><span>the full cost of the shock</span></div>
+        <div style={{ borderTopColor: "var(--late)" }}><b>Wait until damage is visible</b><span>the usual response</span></div>
+        <div style={{ borderTopColor: "var(--act)" }}><b>Act at the first warning signs</b><span>what early action could save</span></div>
+      </div>
       <div className="grid3">
         {MODELLED.map((k: string) => (
           <a key={k} className="card" href={href(`/threats/${k}`)}>
@@ -77,13 +151,26 @@ export function ThreatsHub() {
           </a>
         ))}
       </div>
+      <p className="small muted">Beside each test is how far the live figures have travelled along that threat's chain (page 3.2). The test itself does not use them: it runs on the assumptions you set.</p>
+      <StepFoot id="3.3" />
+    </>
+  );
+}
 
-      <h2 style={{ marginTop: 24 }}>All {(REG as any[]).length} threats we track</h2>
+/* 3.4 All the threats we track: the register, with the team's ratings. */
+export function RegisterPage() {
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <>
+      <StepHead id="3.4" />
       <div className="notice judge"><Evidence cls="author_judgement" /> The level of concern and the warning level for each threat are the research team's own ratings, carried over from the <a href="https://bdzion.github.io/canada-food-stress-test/">Canada Food System Stress Test</a>. They are not measurements. A structured review with experts should replace them.</div>
+      <div className="where3" role="list" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))" }}>
+        {(CATS as any[]).map((c) => <a role="listitem" key={c.id} href={`#cat-${c.id}`} onClick={(e) => { e.preventDefault(); document.getElementById(`cat-${c.id}`)?.scrollIntoView({ behavior: "smooth" }); }}><b>{GROUP_PLAIN[c.id] || c.name}</b><span>{(REG as any[]).filter((r) => r.cat === c.id).length} threats</span></a>)}
+      </div>
       {(CATS as any[]).map((c) => {
         const rows = (REG as any[]).filter((r) => r.cat === c.id).sort((a, b) => b.score - a.score);
         return (
-          <section key={c.id} className="panel">
+          <section key={c.id} id={`cat-${c.id}`} className="panel">
             <h3>{GROUP_PLAIN[c.id] || c.name}</h3>
             {rows.map((r) => (
               <div key={r.name} style={{ borderTop: "1px solid var(--line)", padding: "10px 0" }}>
@@ -101,7 +188,7 @@ export function ThreatsHub() {
         );
       })}
       <p className="small muted">Warning levels run from Normal to Watch, Get ready and Act now. They show how the team would read the signs at the date of the last check ({CHECKED}); they are not live readings.</p>
-      <StepFoot n={3} />
+      <StepFoot id="3.4" />
     </>
   );
 }
@@ -180,7 +267,7 @@ export function TestPage({ k }: { k: string }) {
     const best = Math.min(...curve);
     return { base, act, sig, actDay, readyDay, react, early, curve, best, bestDay: curve.indexOf(best) };
   }, [k, st]);
-  if (!s || !r) return <p>We could not find that test. <a href={href("/threats")}>Back to the threats</a>.</p>;
+  if (!s || !r) return <p>We could not find that test. <a href={href("/threats/tests")}>Back to the what-if tests</a>.</p>;
   const dayFmt = (d: number) => fmtDay(s, d);
   const diff = r.react.total - r.act.total;
   const defaults = init();
@@ -193,7 +280,7 @@ export function TestPage({ k }: { k: string }) {
   const [what, weak, absorbs, feels] = s.path.map((p: string[]) => p[1]);
   return (
     <>
-      <p className="small"><a href={href("/threats")}>← Step 3: The threats</a></p>
+      <Crumb parent="3.3" label={TEST_TITLE[k]} />
       <div className="eyebrow">What-if test · a simple illustration, not a forecast</div>
       <h1>What if {TEST_TITLE[k].replace(/^./, (c) => c.toLowerCase())}?</h1>
       <p className="lede">{mc.q}</p>

@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { useData } from "../lib/data";
 import { ago, dateTime } from "../lib/format";
 import { href } from "../lib/router";
@@ -7,16 +6,8 @@ import type { Manifest, Source } from "../lib/types";
 const NAV: [string, string, string][] = [
   ["/", "Overview", ""], ["/system", "The system", "system"], ["/indicators", "The indicators", "indicators"],
   ["/threats", "The threats", "threats"], ["/timelines", "Possible timelines", "timelines"],
-  ["/briefs", "Weekly brief", "briefs"], ["/about", "About the data", "about"],
+  ["/briefs", "This week", "briefs"], ["/about", "About the data", "about"],
 ];
-
-function ThemeButton() {
-  const [t, setT] = useState<string>(() => { try { return localStorage.getItem("cfso.theme") || ""; } catch { return ""; } });
-  useEffect(() => { if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; }, [t]);
-  const next = t === "dark" ? "light" : t === "light" ? "" : "dark";
-  const label = t === "dark" ? "Dark" : t === "light" ? "Light" : "Auto";
-  return <button className="themebtn" onClick={() => { setT(next); try { localStorage.setItem("cfso.theme", next); } catch { /* */ } }} aria-label={`Colours: ${label}. Change`}>◐ {label}</button>;
-}
 
 export function Header({ section }: { section: string }) {
   const { data: man } = useData<Manifest>("manifest.json");
@@ -30,7 +21,6 @@ export function Header({ section }: { section: string }) {
             <span>Arrell Food Institute · University of Guelph · Research prototype</span>
             <b>Canada Food System Observatory</b>
           </a>
-          <ThemeButton />
         </div>
         <div className="wrap">
           <nav className="nav" aria-label="Main">
@@ -69,8 +59,7 @@ export function Footer() {
         <div>
           <p><b>Get the data</b><br />
             <a href={`${import.meta.env.BASE_URL}data/feed.xml`}>Weekly brief by RSS</a><br />
-            <a href={href("/about")}>Sources and methods</a><br />
-            <a href="https://github.com/bdzion/canada-food-system-observatory">Code and full data history</a></p>
+            <a href={href("/about")}>Sources and methods</a></p>
           {man && <p className="small">Data update <span className="kbd">{man.release_id}</span></p>}
         </div>
       </div>

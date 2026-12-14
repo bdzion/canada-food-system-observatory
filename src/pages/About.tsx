@@ -63,7 +63,7 @@ export default function About() {
         <h2>How updates work</h2>
         <p>Four times a day, a computer program collects the latest figures from each source, checks them, compares them with past years and publishes the result here. A new update replaces the old one only after every file passes its checks.</p>
         <p>If a source cannot be reached, the site keeps the last good figures with their original dates and marks the source as not working. Nothing is filled in.</p>
-        <p>The weather map also checks Environment and Climate Change Canada directly each time you open the overview page. Every Monday the program writes the weekly brief for the week just ended. A copy of each day's summary is kept, so you can see what the site showed on an earlier day.</p>
+        <p>The weather map on page 3.1 also checks Environment and Climate Change Canada directly each time you open it. Every Monday the program writes the weekly brief for the week just ended. A copy of each day's summary is kept, so you can see what the site showed on an earlier day.</p>
         <p>The plain-language summaries are assembled by fixed rules from the checked figures, not written by artificial intelligence. Each summary links to the figures it describes.</p>
         {man && <p className="small">Latest update {dateTime(man.generated_at)} (version <span className="kbd">{man.release_id}</span>){man.run_url ? <> · <a href={man.run_url}>technical log</a></> : null}.</p>}
       </section>
@@ -162,7 +162,7 @@ export default function About() {
 
       <section className="panel" id="sec-reuse">
         <h2>Reuse</h2>
-        <p>Every indicator page has a download button. The full history of updates is kept in the project's <a href="https://github.com/bdzion/canada-food-system-observatory/tree/data">public data archive</a>. Please credit the original sources listed above, under their terms of use.</p>
+        <p>Every indicator page has a download button for the figures behind its chart. Please credit the original sources listed above, under their terms of use.</p>
         <p>Suggested citation: Bodrud-Doza, M. ({(man?.generated_at || "").slice(0, 4) || "n.d."}). <i>Canada Food System Observatory</i> [research prototype]. Arrell Food Institute, University of Guelph. https://bdzion.github.io/canada-food-system-observatory/ (data update {man?.release_id || "…"}).</p>
       </section>
     </>

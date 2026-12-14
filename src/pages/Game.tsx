@@ -1,5 +1,6 @@
 // The rail-closure decision game from the Canada Food System Stress Test.
 // Model (gSim, costs, debrief) is the migrated legacy code; only the screens are new.
+import { StepFoot, StepHead } from "../components/Steps";
 import { useState } from "react";
 import { Evidence } from "../components/Badges";
 import LineChart, { Legend } from "../components/LineChart";
@@ -34,9 +35,9 @@ export default function Game() {
   const stepper = <ol className="chips" aria-label="Progress" style={{ listStyle: "none", padding: 0 }}>{STEPS.map((s, i) => <li key={s} className="chip" aria-current={i === step ? "step" : undefined} style={i === step ? { background: "var(--accent)", color: "var(--bg)" } : i < step ? { opacity: 0.7 } : {}}>{i + 1}. {s}</li>)}</ol>;
   return (
     <>
-      <p className="small"><a href={href("/timelines")}>← Step 4: Possible timelines</a></p>
-      <div className="eyebrow">Step 4 · Make the calls yourself · about three minutes</div>
-      <h1>A Prairie grain rail line may close in 72 hours</h1>
+      <StepHead id="4.3" />
+      <h2 style={{ marginTop: 0 }}>A Prairie grain rail line may close in 72 hours</h2>
+      <p className="small muted">About three minutes.</p>
       {stepper}
       {step === 0 && (
         <section className="panel">
@@ -134,6 +135,7 @@ export default function Game() {
           </>
         );
       })()}
+      <StepFoot id="4.3" />
     </>
   );
 }

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Crumb } from "../components/Steps";
 import AlertMap from "../components/AlertMap";
 import { Evidence } from "../components/Badges";
 import { useData } from "../lib/data";
@@ -34,8 +35,7 @@ export default function Events({ query }: { query: URLSearchParams }) {
   const showWorld = kind === "global_hazard";
   return (
     <>
-      <p className="small"><a href={href("/threats")}>← Step 3: The threats</a></p>
-      <div className="eyebrow">Step 3 · The threats</div>
+      <Crumb parent="3.1" label="B. Warnings in Canada" />
       <h1>Warnings and notices</h1>
       <p className="lede">Official weather alerts, food recalls and government announcements, collected automatically. Each item links to the original. A warning or notice tells you that something was forecast or announced. It does not tell you whether food supply was affected.</p>
       <div className="notice">Sources: Environment and Climate Change Canada, the Canadian Food Inspection Agency, the Government of Canada News Centre, and the Global Disaster Alert and Coordination System. News reports are not yet included, and no item has been checked by an analyst.</div>
