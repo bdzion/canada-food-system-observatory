@@ -39,7 +39,7 @@ export default function System({ node }: { node?: string }) {
   const d = byNode(sel);
   return (
     <>
-      <StepHead n={1} />
+      <StepHead id="1" />
       <p style={{ maxWidth: "75ch" }}>Food reaches Canadians through a chain. Farms need fertilizer, fuel, seed and workers. Grain and livestock move by truck and rail to processors, ports and stores. Much of what we grow is sold abroad, and much of our fresh fruit and vegetables is bought abroad. A problem at any link can travel along the chain.</p>
       <p style={{ maxWidth: "75ch" }}>Choose a link in the map to see its weak points, the threats that could hit it, and the figures we follow there.</p>
       <section className="panel" aria-label="Map of Canada's food system">
@@ -66,7 +66,7 @@ export default function System({ node }: { node?: string }) {
           <div>
             <h3>Threats that could hit here</h3>
             {d.threats.length ? <ul className="changes">{d.threats.map((r: any) => <li key={r.name}>{r.name}{r.model && <> · <a href={href(`/threats/${r.model}`)}>what-if test</a></>}</li>)}</ul> : <p className="empty">None recorded.</p>}
-            <p className="small"><a href={href("/threats")}>All 18 threats →</a></p>
+            <p className="small"><a href={href("/threats/all")}>All 18 threats (3.4) →</a></p>
           </div>
           <div>
             <h3>Figures we follow here</h3>
@@ -75,7 +75,7 @@ export default function System({ node }: { node?: string }) {
         </div>
         {d.threats.some((r: any) => r.model) && <p className="small muted">What-if tests for this link: {[...new Set(d.threats.filter((r: any) => r.model).map((r: any) => r.model))].map((m: any) => <a key={m} href={href(`/threats/${m}`)} style={{ marginRight: 10 }}>{TEST_TITLE[m]}</a>)}</p>}
       </section>
-      <StepFoot n={1} />
+      <StepFoot id="1" />
     </>
   );
 }

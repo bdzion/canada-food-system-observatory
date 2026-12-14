@@ -3,14 +3,31 @@
 
 export const STEPS = [
   { n: 1, path: "/system", title: "The system", q: "How does food move through Canada, and where can it get stuck?",
-    blurb: "A simple map of the chain from farm supplies to grocery stores, with the weak points marked." },
+    blurb: "A map of the chain from farm supplies to grocery stores, with the weak points marked." },
   { n: 2, path: "/indicators", title: "The indicators", q: "How exposed is each link, and what do the latest figures show?",
-    blurb: "Published facts that show where Canada has little backup, and official figures updated automatically." },
+    blurb: "Published facts on where Canada has little backup, and official figures updated automatically." },
   { n: 3, path: "/threats", title: "The threats", q: "What could go wrong, and is anything happening now?",
-    blurb: "Ongoing disruptions, the threats we track, current warnings at home and abroad, and tests of what acting early could save." },
+    blurb: "What is happening now, how a shock spreads, what acting early could save, and every threat we track." },
   { n: 4, path: "/timelines", title: "Possible timelines", q: "How could a bad year unfold, and when is there still time to act?",
-    blurb: "Four month-by-month stories of threats arriving together, and what a bad year could cost." },
+    blurb: "Month-by-month stories of threats arriving together, what a bad year could cost, and a decision to make yourself." },
 ];
+
+/* The reading order of the whole site: ten short pages, numbered by step.
+ * Every step page shows where it sits in this list, and leads to the next one. */
+export type TourPage = { id: string; step: number; path: string; title: string; q: string };
+export const TOUR: TourPage[] = [
+  { id: "1", step: 1, path: "/system", title: "The food chain", q: "How does food move through Canada, and where can it get stuck?" },
+  { id: "2.1", step: 2, path: "/indicators", title: "Where Canada is exposed", q: "Which links in the chain have little backup?" },
+  { id: "2.2", step: 2, path: "/indicators/latest", title: "The latest figures", q: "What do the latest official figures show, compared with past years?" },
+  { id: "3.1", step: 3, path: "/threats", title: "What is happening now", q: "Is anything disrupting the food system now, at home or abroad?" },
+  { id: "3.2", step: 3, path: "/threats/chains", title: "How a shock spreads", q: "Has any shock started moving along the food chain?" },
+  { id: "3.3", step: 3, path: "/threats/tests", title: "What if?", q: "How much could acting early save, compared with waiting?" },
+  { id: "3.4", step: 3, path: "/threats/all", title: "All the threats we track", q: "What else could go wrong, and how worried should we be?" },
+  { id: "4.1", step: 4, path: "/timelines", title: "Four possible timelines", q: "How could several threats arrive in the same year?" },
+  { id: "4.2", step: 4, path: "/timelines/bad-year", title: "What a bad year could cost", q: "What does it cost to act early, late, or not at all?" },
+  { id: "4.3", step: 4, path: "/timelines/game", title: "Make the call", q: "With 72 hours' warning, what would you commit?" },
+];
+export const tourPage = (id: string) => TOUR.find((t) => t.id === id)!;
 
 /* Where each live data series sits in the system map. */
 export const LIVE_NODE: Record<string, string> = {

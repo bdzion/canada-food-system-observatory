@@ -1,12 +1,12 @@
-// Step 2: the indicators. Part A: twelve published facts on where Canada is exposed.
-// Part B: official figures, refreshed automatically, compared with past years.
+// Step 2: the indicators. Page 2.1: twelve published facts on where Canada is exposed.
+// Page 2.2: official figures, refreshed automatically, compared with past years.
 import { useState } from "react";
 import { Evidence, StateChip } from "../components/Badges";
 import DroughtMap from "../components/DroughtMap";
 import IndicatorCard, { evClass, ROLE } from "../components/IndicatorCard";
 import IndicatorChart, { toCSV } from "../components/IndicatorChart";
 import { Age, Spark, Trend } from "../components/Spark";
-import { StepFoot, StepHead } from "../components/Steps";
+import { Crumb, StepFoot, StepHead } from "../components/Steps";
 import { INDIC, NODES, CHECKED } from "../legacy/core.js";
 import { load, useData } from "../lib/data";
 import { dateTime, longDate } from "../lib/format";
@@ -34,20 +34,15 @@ const fmtV = (v: number | null | undefined, unit?: string) => {
   if (Math.abs(v) >= 1e4) return Math.round(v / 1e3).toLocaleString("en-CA") + " thousand";
   return v.toLocaleString("en-CA", { maximumFractionDigits: v < 10 ? 2 : 0 });
 };
-export function IndicatorList() {
-  const { data } = useData<{ indicators: Indicator[] }>("indicators.json");
+export function ExposurePage() {
   const [asTable, setAsTable] = useState(false);
-  const inds = [...(data?.indicators || [])].sort((a, b) => ORDER.indexOf(a.role) - ORDER.indexOf(b.role));
-  /* Only the top rung each figure can actually reach counts here: see the
-     note below the cards. */
-  const nLook = inds.filter((i) => i.headline.screen?.worth_a_look).length;
   return (
     <>
-      <StepHead n={2} />
-      <p style={{ maxWidth: "75ch" }}>We use two kinds of indicator. The first shows <b>how exposed</b> each link in the chain is: facts that change slowly, such as how much of a product Canada imports. The second shows <b>what is happening now</b>: official figures that we collect automatically and compare with the same time of year in the past.</p>
-
+      <StepHead id="2.1" />
+      <p style={{ maxWidth: "75ch" }}>We use two kinds of indicator. This page shows the first: <b>how exposed</b> each link in the chain is. These are published facts that change slowly, such as how much of a product Canada imports. The next page shows the second kind: <b>what is happening now</b>.</p>
+      <KindsFigure at="exposure" />
       <section aria-labelledby="h-weak">
-        <h2 id="h-weak">A. How exposed is Canada? {(INDIC as any[]).length} weak points</h2>
+        <h2 id="h-weak" className="sr-only">{(INDIC as any[]).length} weak points</h2>
         <p className="small muted">Each figure comes from the published source named on the card, checked {CHECKED}. The rating (high, raised) and how fixable each weak point is are the research team's judgement.</p>
         <p className="noprint"><button className="btn ghost small" aria-pressed={asTable} onClick={() => setAsTable(!asTable)}>{asTable ? "Show as cards" : "Show as one table"}</button></p>
         {asTable ? (
@@ -80,8 +75,24 @@ export function IndicatorList() {
         })}
       </section>
 
-      <section aria-labelledby="h-live" style={{ marginTop: 26 }}>
-        <h2 id="h-live">B. What do the latest figures show?</h2>
+      <StepFoot id="2.1" />
+    </>
+  );
+}
+
+export function IndicatorList() {
+  const { data } = useData<{ indicators: Indicator[] }>("indicators.json");
+  const inds = [...(data?.indicators || [])].sort((a, b) => ORDER.indexOf(a.role) - ORDER.indexOf(b.role));
+  /* Only the top rung each figure can actually reach counts here: see the
+     note below the cards. */
+  const nLook = inds.filter((i) => i.headline.screen?.worth_a_look).length;
+  return (
+    <>
+      <StepHead id="2.2" />
+      <p style={{ maxWidth: "75ch" }}>These are official figures that we collect automatically and compare with the same time of year in past years. They are grouped by the question they help answer. Choose any card to see the figure over time.</p>
+      <KindsFigure at="latest" />
+      <section aria-labelledby="h-live">
+        <h2 id="h-live" className="sr-only">The latest figures</h2>
         <p className="small muted">Collected automatically from government and international agencies. Each card says what period the figure covers and how old it is: some figures arrive days after the fact, others months. {data && <b>{nLook} of {inds.length} are worth a closer look today.</b>}</p>
         {!data ? <p className="muted">Loading…</p> : ORDER.map((r) => {
           const xs = inds.filter((i) => i.role === r);
@@ -106,8 +117,21 @@ export function IndicatorList() {
           Even then it is a reason to look closer, not proof of a problem.
         </div>
       </section>
-      <StepFoot n={2} />
+      <StepFoot id="2.2" />
     </>
+  );
+}
+
+/* A small figure that shows how the two kinds of indicator fit together. */
+function KindsFigure({ at }: { at: "exposure" | "latest" }) {
+  return (
+    <div className="kinds" role="img" aria-label="Two kinds of indicator. How exposed a link is (slow-changing facts) and what is happening now (live figures) together say where a shock would hurt.">
+      <a className={`kind${at === "exposure" ? " on" : ""}`} href={href("/indicators")}><span className="sn">2.1</span><b>How exposed?</b><span>Slow-changing facts: imports, concentration, storage</span></a>
+      <span className="plus" aria-hidden="true">+</span>
+      <a className={`kind${at === "latest" ? " on" : ""}`} href={href("/indicators/latest")}><span className="sn">2.2</span><b>What is happening now?</b><span>Official figures, updated four times a day</span></a>
+      <span className="plus" aria-hidden="true">=</span>
+      <div className="kind result"><b>Where a shock would hurt</b><span>Step 3 tests this against real threats</span></div>
+    </div>
   );
 }
 
@@ -183,7 +207,7 @@ export function IndicatorDetail({ id, product }: { id: string; product?: string 
   const { data: sources } = useData<Source[]>("sources.json");
   if (!data) return <p className="muted">Loading…</p>;
   const i = data.indicators.find((x) => x.id === id);
-  if (!i) return <p>We could not find that indicator. <a href={href("/indicators")}>See all indicators</a>.</p>;
+  if (!i) return <p>We could not find that indicator. <a href={href("/indicators/latest")}>See all indicators</a>.</p>;
   const srcs = (sources || []).filter((s) => i.source_ids?.includes(s.id));
   const download = async () => {
     const d = await load(`series/${id}.json`);
@@ -194,7 +218,7 @@ export function IndicatorDetail({ id, product }: { id: string; product?: string 
   };
   return (
     <>
-      <p className="small"><a href={href("/indicators")}>← Step 2: The indicators</a></p>
+      <Crumb parent="2.2" label={i.title} />
       <div className="eyebrow">{ROLE[i.role]}</div>
       <h1>{i.title}</h1>
       <p className="lede">{i.question}</p>

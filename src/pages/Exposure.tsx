@@ -1,4 +1,5 @@
 // Step 3 (abroad): disasters in other countries, and whether Canada buys food or farm supplies from them.
+import { Crumb } from "../components/Steps";
 import { useMemo, useState } from "react";
 import { Evidence } from "../components/Badges";
 import IndicatorCard from "../components/IndicatorCard";
@@ -45,8 +46,7 @@ export default function Exposure() {
   const produce = data.produce_origins.filter((p: any) => p.link === hs);
   return (
     <>
-      <p className="small"><a href={href("/threats")}>← Step 3: The threats</a></p>
-      <div className="eyebrow">Step 3 · The threats</div>
+      <Crumb parent="3.1" label="C. Disasters abroad" />
       <h1>Disasters abroad: could they reach Canada?</h1>
       <p className="lede">Canada imports most of its fresh fruit, much of its fertilizer and many other foods. A flood, cyclone or drought in a supplying country could reduce what reaches us. This page checks each serious disaster against the countries Canada buys from.</p>
       <nav className="small" aria-label="On this page" style={{ margin: "6px 0 12px" }}>On this page: <a href="#h-lanes">Sea lanes</a> · <a href="#h-prices">World prices</a> · <a href="#h-haz">Disasters</a> · <a href="#h-com">Where imports come from</a> · <a href="#h-us">US growing regions</a></nav>

@@ -12,17 +12,25 @@ Developed at the Arrell Food Institute (AFI), University of Guelph, as the evide
 
 ## What the site does
 
-The site is written for readers who are new to the topic, such as policy staff. It opens with a plain overview and then walks through four steps:
+The site is written for readers who are new to the topic, such as policy staff. It reads as one numbered sequence of ten short pages. Every step page shows the four steps, the pages inside the current step, a progress bar, and a link to the next page.
 
-| Step | Question it answers |
+| Page | Question it answers |
 |---|---|
-| **Overview** | What is this site, and what do this week's figures say? Ongoing disruptions (such as the Strait of Hormuz closure) with a live data check, the food chain at a glance, four key facts, a plain-language summary of the latest data, a live weather-alert map, new government notices, and a look-back to any earlier day. |
-| **1. The system** | How does food move through Canada, and where can it get stuck? A clickable map of the chain from farm supplies to grocery stores, showing the weak points, threats and live figures for each link. |
-| **2. The indicators** | How exposed is each link, and what do the latest figures show? Published facts on where Canada has little backup, plus official figures (grain in storage, on farms and shipped, rail freight, port cargo, ships through four sea lanes, food processors' stock, world fertilizer, food and energy prices, diesel, farm input prices, the exchange rate, wholesale and store food prices, grocery prices by province and against wages, food insecurity, Prairie and US drought, strikes and lockouts, food recalls, weather warnings). Each figure answers four questions, and carries two screening checks and the age of its data. |
-| **3. The threats** | What could go wrong, and is anything happening now? Ongoing disruptions written up from published sources, the threat register with the research team's ratings, current warnings and notices, disasters abroad checked against Canada's suppliers, and seven what-if tests of acting early — each with a live reading of how far a shock has travelled along its chain. |
-| **4. Possible timelines** | How could a bad year unfold, and when is there still time to act? Four month-by-month timelines, a calculator for what a bad year could cost, and a three-minute decision game. |
-| **Weekly brief** | A one-page summary written every Monday, never changed afterwards, with an RSS feed. |
+| **Overview** | What is this site, and where do things stand today? Two figures: how the site works (the four steps and their pages), and the food chain with each link's exposure and today's figures, including any ongoing disruption. |
+| **1 The food chain** | How does food move through Canada, and where can it get stuck? A clickable map of the chain, with the weak points, threats and live figures for each link. |
+| **2.1 Where Canada is exposed** | Which links have little backup? Twelve published facts, with the research team's exposure ratings. |
+| **2.2 The latest figures** | What do the latest official figures show? Official figures, each with four questions, two screening checks and the age of its data. One page per figure below it. |
+| **3.1 What is happening now** | Ongoing disruptions (with a live data check), weather warnings and notices in Canada, and disasters abroad checked against Canada's suppliers. |
+| **3.2 How a shock spreads** | How far a shock has travelled along each of the seven chains of knock-on effects. |
+| **3.3 What if?** | Seven tests of acting early, waiting, or doing nothing. One page per test below it. |
+| **3.4 All the threats we track** | The 18-threat register with the research team's ratings. |
+| **4.1 Four possible timelines** | Month-by-month stories of threats arriving together. |
+| **4.2 What a bad year could cost** | A calculator for several threats in one year. |
+| **4.3 Make the call** | A three-minute decision game. |
+| **This week** | The latest summary, questions to ask, the what-if of the week, what changed, gaps in the data, a look-back to any earlier day, and the weekly briefs (with an RSS feed). |
 | **About the data** | Every source and whether it is working, how each figure is worked out, the labels used, the limits, and a corrections log. |
+
+The reading order lives in one place, `TOUR` in `src/content/plain.ts`; the navigation is built from it.
 
 ## Data sources
 

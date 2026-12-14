@@ -1,5 +1,6 @@
 // Step 3 (ongoing): long-running disruptions that the automatic feeds cannot name,
 // written up by the team from published sources and tied to live data.
+import { Crumb } from "../components/Steps";
 import { Evidence } from "../components/Badges";
 import IndicatorCard from "../components/IndicatorCard";
 import IndicatorChart from "../components/IndicatorChart";
@@ -17,8 +18,7 @@ export default function Ongoing() {
   if (!data) return <p className="muted">Loading…</p>;
   return (
     <>
-      <p className="small"><a href={href("/threats")}>← Step 3: The threats</a></p>
-      <div className="eyebrow">Step 3 · The threats</div>
+      <Crumb parent="3.1" label="A. Ongoing disruptions" />
       <h1>Ongoing disruptions</h1>
       <p className="lede">Some shocks last for months. Our automatic feeds cannot always name them: the disaster feed covers natural hazards, not wars or blockades, and our supplier check covers only what Canada imports directly.</p>
       <p style={{ maxWidth: "75ch" }}>So we describe them here ourselves, from the published sources listed, and tie each one to live figures that show whether it is still showing up in the data. The written part is our summary and carries the date we last reviewed it. The figures update automatically.</p>
