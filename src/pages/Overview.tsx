@@ -6,7 +6,7 @@ import type { Indicator, Situation } from "../lib/types";
 const topics = [
   ["food_affordability", "Grocery prices", "Are wages keeping up with grocery prices?", "National averages can hide the pressure on households with low or fixed incomes.", "Compare retail prices", "retail"],
   ["diesel", "Fuel costs", "How much does diesel cost?", "The average covers five cities. It gives a sense of pressure on transport costs. Farm contracts can differ.", "See prices farmers receive", "farm"],
-  ["prairie_drought", "Drought", "How much of the Prairies is in drought?", "The figures cover land south of 54°N. Crop losses depend on the timing of dry weather and the crops in the ground.", "Check crop yields", "crops"],
+  ["prairie_drought", "Drought", "How much of the Prairies is in drought?", "The figures cover land south of 54°N. Crop losses depend on the timing of dry weather and the crops in the ground.", "Compare field crops", "crops"],
   ["grain_stocks", "Grain stocks", "How much grain is in storage?", "The weekly count covers licensed facilities. Farmers also hold grain on their farms.", "Explore field crops", "crops"],
   ["rail_freight", "Rail freight", "How much grain moves by rail?", "Rail volumes reflect demand as well as capacity. A drop alone cannot tell us whether a route is blocked.", "Explore grain destinations", "trade"],
   ["food_insecurity", "Food insecurity", "Who struggles to afford food?", "The survey covers the ten provinces. It measures household experience over the previous year and takes time to publish.", "Explore retail prices", "retail"],
@@ -59,8 +59,8 @@ function Finding({ topic, indicator }: {topic: string[]; indicator: Indicator}) 
       {h.late && <p className="flag">{h.late_note || "The source needs review. This is the last available observation."}</p>}
       {duo && first != null && second != null ? <>
         <div className="pair"><div><b>{amount(first)}%</b>Grocery prices</div><div><b>{amount(second)}%</b>Hourly wages</div></div>
-        <p>Compared with a year earlier, {first === second ? "both changed at the same rate." :
-          "growth in " + (second > first ? "hourly wages" : "grocery prices") + " was " + amount(Math.abs(first-second)) + " percentage " + (Math.abs(first-second).toFixed(1) === "1.0" ? "point" : "points") + " higher."}</p>
+        <p>{first === second ? "Prices and wages changed at the same rate over the past year." :
+          (second > first ? "Wage growth exceeded grocery inflation by " : "Grocery inflation exceeded wage growth by ") + amount(Math.abs(first-second)) + " percentage " + (Math.abs(first-second).toFixed(1) === "1.0" ? "point" : "points") + " over the past year."}</p>
       </> : <p className="answer">{h.text.split(/(?<=\.)\s/)[0]}</p>}
       <p className="context">{note}</p>
       <div className="actions">

@@ -97,10 +97,11 @@ with sync_playwright() as pw:
         page.goto(BASE+"#/indicators/latest?check=review")
         page.locator(".find-row .chip").click()
         page.locator("input[type=search]").fill("diesel")
-        page.locator(".index-card").first.wait_for()
+        page.wait_for_function("""document.querySelectorAll(".index-card").length === 1 &&
+                                document.querySelector(".index-card").href.endsWith('/diesel')""")
         check("search")
         page.locator(".index-card").first.click()
-        page.locator("h1").wait_for()
+        page.get_by_role("heading",name="Diesel prices",level=1).wait_for()
         check("detail")
         if width in (390,1366):
             for path in ["system","indicators","indicators/latest","indicators/food_affordability",
@@ -109,6 +110,15 @@ with sync_playwright() as pw:
                 page.wait_for_timeout(300)
                 assert page.locator("main").inner_text().strip() and "Page not found" not in page.locator("main").inner_text(), path
                 check(path)
+                if path == "threats/rail":
+                    page.get_by_text("Skip and show the results").click()
+                    slider = page.locator(".labgrid input[type=range]").first
+                    value = slider.input_value()
+                    slider.press("End" if value != slider.get_attribute("max") else "Home")
+                    assert value != slider.input_value()
+                    page.get_by_text("Back to the starting settings",exact=True).click()
+                    assert value == slider.input_value()
+                    check("interactive simulation")
         page.close()
     browser.close()
 print("Browser issues", issues)

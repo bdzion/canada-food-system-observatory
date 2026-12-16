@@ -43,7 +43,7 @@ export default function App() {
     case "compare": page = <Compare query={query} />; break;
     case "system": page = <System key={query.get("node") || ""} node={query.get("node") || undefined} />; break;
     case "indicators":
-      page = !sub ? <ExposurePage /> : sub === "latest" ? <IndicatorList key={query.get("check") || ""} filter={query.get("check")} /> : <IndicatorDetail id={sub} product={query.get("product") || undefined} />;
+      page = !sub ? <ExposurePage /> : sub === "latest" ? <IndicatorList filter={query.get("check")} /> : <IndicatorDetail id={sub} product={query.get("product") || undefined} />;
       break;
     case "threats":
       page = !sub ? <NowPage /> : sub === "chains" ? <ChainsPage /> : sub === "tests" ? <TestsPage /> : sub === "all" ? <RegisterPage />

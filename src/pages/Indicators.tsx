@@ -84,7 +84,8 @@ export function IndicatorList({filter}: {filter?: string | null}) {
   const { data, error } = useData<{ indicators: Indicator[] }>("indicators.json");
   const [query,setQuery] = useState("");
   const [role,setRole] = useState("");
-  const [check,setCheck] = useState(filter === "review" ? "review" : "");
+  const check = filter === "review" || filter === "late" ? filter : "";
+  const setCheck = (value:string) => { location.hash = "#/indicators/latest" + (value ? "?check=" + value : ""); };
   const inds = (data?.indicators || []).filter(i => {
     const h = i.headline;
     if (role && i.role !== role) return false;
@@ -108,7 +109,7 @@ export function IndicatorList({filter}: {filter?: string | null}) {
           </div>
           <div className="linehead" style={{margin:0}}>
             <p role="status" className="small">{data && <>{inds.length} of {data.indicators.length} groups &nbsp;
-              {(query || role || check) && <button className="chip" onClick={()=>{setQuery("");setRole("");setCheck("");if(filter) location.hash="#/indicators/latest";}}>Clear filters</button>}</>}</p>
+              {(query || role || check) && <button className="chip" onClick={()=>{setQuery("");setRole("");setCheck("");}}>Clear filters</button>}</>}</p>
             <a href="#/compare">Compare places →</a>
           </div>
         </div>

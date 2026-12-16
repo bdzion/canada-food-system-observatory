@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { Evidence } from "../components/Badges";
-import { DATA, load, useData } from "../lib/data";
+import { DATA, useData } from "../lib/data";
 import type { EventItem, Situation } from "../lib/types";
 import { isNew, lastVisit, remember } from "../lib/visit";
 import { longDate, dateTime } from "../lib/format";
@@ -12,20 +12,21 @@ import { TEST_TITLE } from "../content/plain";
  * Moved here from the overview so that page can stay short. */
 export function BriefList({ day }: { day?: string }) {
   const { data, error } = useData<{ briefs: any[] }>("briefs/index.json");
-  const { data: current } = useData<Situation>("situation.json");
+  const { data: current, error: currentError } = useData<Situation>("situation.json");
   const { data: events } = useData<{ items: EventItem[] }>("events.json");
   const { data: archive } = useData<{ days: string[] }>("archive/index.json");
-  const [past, setPast] = useState<Situation | null>(null);
-  useEffect(() => {
-    setPast(null);
-    if (day) load(`archive/${day}.json`).then((a: any) => setPast(a.situation), () => setPast(null));
-  }, [day]);
+  const {data: saved, error: pastError} = useData<{situation: Situation}>(
+    day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? "archive/" + day + ".json" : null
+  );
   const visit = lastVisit();
   const newEvents = useMemo(() => (events && visit ? events.items.filter((e) => isNew(e.id)) : []), [events, visit]);
   useEffect(() => {
     if (current && events && !day) remember(current.release_id, events.items.map((e) => e.id));
   }, [current, events, day]);
-  const s = day ? past : current;
+  const s = day ? saved?.situation : current;
+  if (day && (pastError || (archive && !archive.days.includes(day))))
+    return <p role="alert">No archived release was found for that day. <a href="#/briefs">Return to the latest brief</a></p>;
+  if (!day && currentError) return <p role="alert">The latest release could not be verified. <button onClick={()=>location.reload()}>Reload data</button></p>;
   return (
     <>
       <div className="eyebrow">This week</div>
@@ -44,10 +45,10 @@ export function BriefList({ day }: { day?: string }) {
           </ul>
         )}
         <div style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "center", marginTop: 10, fontSize: ".9rem" }}>
-          {!day && (visit ? <a href={href("/threats/warnings?new=1")} className="pill new">{newEvents.length} new item{newEvents.length === 1 ? "" : "s"} since your last visit</a> : <span className="pill">Welcome. Next time, new items will be marked for you.</span>)}
+          {!day && (visit ? <a href={href("/threats/warnings?new=1")} className="pill new">{newEvents.length} new item{newEvents.length === 1 ? "" : "s"} since your last visit</a> : <span className="pill">New items will be marked on your next visit.</span>)}
           <label>See an earlier day:{" "}
             <select value={day || ""} onChange={(e) => { location.hash = e.target.value ? `#/briefs?day=${e.target.value}` : "#/briefs"; }}>
-              <option value="">Today</option>
+              <option value="">Latest release</option>
               {(archive?.days || []).slice().reverse().map((d) => <option key={d} value={d}>{longDate(d)}</option>)}
             </select>
           </label>
