@@ -42,3 +42,17 @@ def test_export_net_weights_and_durum_kept_separate():
     assert data["groups"][1]["periods"]["2026-07"]["Japan"] == [5000]
     with pytest.raises(SourceError):
         pack("CA-16", [{"label": "Wheat", "periods": {"2026-01": {}}}], NOW, data)
+
+
+def test_failed_subtable_only_marks_the_corresponding_reading_late():
+    from cfso.build import mark_lateness, table_status
+    extract = {"table_ends": {"retail": "2026-10-01", "rail": "2026-09-01"},
+               "group_errors": {"rail": "download failed"}}
+    source = {"id": "CA-08", "provider": "Statistics Canada", "health": "error",
+              "tables": table_status(extract, NOW.date())}
+    indicators = [{"id": name, "source_ids": ["CA-08"], "headline": {"text": name}}
+                  for name in ("rail_freight", "store_prices")]
+    mark_lateness(indicators, [source], NOW.date())
+    assert indicators[0]["headline"]["late"]
+    assert not indicators[1]["headline"]["late"]
+    assert source["tables"]["food_insecurity"]["health"] == "unavailable"

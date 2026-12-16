@@ -20,12 +20,13 @@ def run(previous: dict | None = None) -> dict:
     out, errors = {}, {}
     for name, spec in groups.items():
         try:
-            out[name] = {"product_id": spec["product"], "series": _pull(spec["product"], spec["series"], spec["months"])}
+            out[name] = {"product_id": spec["product"], "series": _pull(spec["product"], spec["series"], spec["months"]),
+                         "retrieved_at": iso(utc_now())}
         except Exception as e:  # keep the last good copy of this table
             errors[name] = sanitize(f"{type(e).__name__}: {e}")
             if name in prev:
-                out[name] = prev[name]
-    if not out:
+                out[name] = {**prev[name], "retrieved_at": prev[name].get("retrieved_at", previous.get("retrieved_at"))}
+    if not out or len(errors) == len(groups):
         raise SourceError("no Statistics Canada table could be read")
     ends = {}
     for name, g in out.items():

@@ -4,7 +4,7 @@ permissions:
   contents: read
 jobs:
   evidence:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v5
@@ -44,6 +44,6 @@ jobs:
       - name: Exercise the built site with a real release
         run: |
           pip install playwright==1.56.0
-          python -m playwright install --with-deps chromium
+          command -v google-chrome || python -m playwright install --with-deps chromium
           npm run preview -- --host 127.0.0.1 --port 4173 >/tmp/preview.log 2>&1 &
           python scripts/check-canada.py

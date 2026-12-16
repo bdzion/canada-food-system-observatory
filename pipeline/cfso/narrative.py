@@ -97,11 +97,9 @@ def situation(release_id: str, now: datetime, inds: list[dict], events: dict, li
     if moved:
         c = moved[0]
         head.append({"theme": "Knock-on effects",
-                     "text": (f"Of the {len(tr)} chains of knock-on effects we follow, {len(moved)} show signs of a shock "
-                              f"moving along them. The furthest is “{c['title'][:1].lower() + c['title'][1:]}”, where the "
-                              # The stage name is a phrase, not a noun ("stored supply is used up"),
-                              # so without quotation marks the sentence reads as a run-on.
-                              f"evidence has reached the link we call “{c['stage_reached_label'].lower()}”."),
+                     "text": (f"{len(moved)} of {len(tr)} scenarios match at least one initial screening rule. "
+                              f"For “{c['title']}”, the furthest match is “{c['stage_reached_label'].lower()}”. "
+                              "These matches do not establish a cause."),
                      "evidence": [w["indicator"] for s in c["stages"] for w in s["watch"] if w["firing"]][:5],
                      "link": f"/threats/{c['id']}"})
     if current_glob:
@@ -215,7 +213,8 @@ def situation(release_id: str, now: datetime, inds: list[dict], events: dict, li
             if p and p.get("state") != c.get("state") and c.get("state") and p.get("state"):
                 changes.append({"kind": "state_change", "text": f"{c['title']}: now {STATE_WORDS.get(c['state'], c['state'])} (before: {STATE_WORDS.get(p['state'], p['state'])})", "ids": [c["id"]], "link": f"/indicators/{c['id']}"})
     gaps = [{"source_id": s["id"], "health": s["health"],
-             "text": (f"{s['provider']}: the latest update failed, so we show data up to {long_date(s['observation_end'])}." if s["health"] == "error"
+             "text": (f"{s['provider']} tables need review. {s['error']}." if s.get("tables") and s.get("error")
+                      else f"{s['provider']}: the latest update failed, so we show data up to {long_date(s['observation_end'])}." if s["health"] == "error"
                       else f"{s['provider']}: the newest data ({long_date(s['observation_end'])}) are older than this source usually is." if s["health"] == "stale"
                       else f"{s['provider']}: no data available.")}
             for s in sources if s["health"] != "ok"]
@@ -233,7 +232,7 @@ def situation(release_id: str, now: datetime, inds: list[dict], events: dict, li
                    # What the site now leads with: both checks agreeing, or the
                    # only check that is meaningful for that figure firing.
                    "worth_a_look": sum(1 for i in inds
-                                       if (i.get("headline", {}).get("screen") or {}).get("worth_a_look")),
+                                       if (i.get("headline", {}).get("screen") or {}).get("worth_a_look") and not i["headline"].get("late")),
                    "late_sources": len(gaps),
                    "indicators": len(inds)},
         "ongoing": [{"id": d["id"], "title": d["title"], "since": d["since"], "days": d["days"], "live": d["live"],

@@ -1,5 +1,6 @@
 """Use the built app and its real, staged release. No access to production writes."""
 import json
+import shutil
 import time
 from pathlib import Path
 from urllib.request import urlopen
@@ -21,7 +22,7 @@ for _ in range(35):
 
 issues = []
 with sync_playwright() as pw:
-    browser = pw.chromium.launch()
+    browser = pw.chromium.launch(executable_path=shutil.which("google-chrome"))
     for width in (1366, 390, 320, 768):
         page = browser.new_page(viewport={"width":width, "height":900}, reduced_motion="reduce")
         page.set_default_timeout(8000)
@@ -57,7 +58,7 @@ with sync_playwright() as pw:
             check("chart " + str(n))
         page.locator(".actions a").last.click()
         for n in range(4):
-            page.locator(".switch a").nth(n).click()
+            page.locator(".compare .switch a").nth(n).click()
             page.locator(".ranked button").first.wait_for()
             page.locator(".fields select").nth(0).select_option(index=1)
             page.locator(".fields select").nth(1).select_option(index=1)

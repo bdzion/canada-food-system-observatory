@@ -82,7 +82,7 @@ export function BriefList({ day }: { day?: string }) {
             </div>
             <div>
               <h3>Gaps in the data</h3>
-              {s.gaps.length ? <ul className="changes">{s.gaps.map((g, i) => <li key={i}><span className="dot stale" />{g.text}</li>)}</ul> : <p className="empty">Every source was read in this update.</p>}
+              {s.gaps.length ? <ul className="changes">{s.gaps.map((g, i) => <li key={i}><span className="dot stale" />{g.text}</li>)}</ul> : <p className="empty">All feeds were within their review intervals when this release was built.</p>}
             </div>
           </div>
         </section>
@@ -132,7 +132,7 @@ export function BriefDetail({ id }: { id: string }) {
       <h2>Disasters abroad in countries that supply Canada</h2>
       {b.global.length ? <ul>{b.global.map((g: any, i: number) => <li key={i}><Evidence cls="supplier_link" /> <a href={g.url}>{g.title}</a>: {g.text.replace("Specific impact unknown.", "We do not yet know whether this disaster affects that supply.")}</li>)}</ul> : <p>None this week.</p>}
       <h2>Gaps in the data</h2>
-      {b.gaps.length ? <ul>{b.gaps.map((g: string) => <li key={g}>{g}</li>)}</ul> : <p>All sources updated normally.</p>}
+      {b.gaps.length ? <ul>{b.gaps.map((g: string) => <li key={g}>{g}</li>)}</ul> : <p>No source issue was recorded for this brief.</p>}
       <h2>Questions to ask</h2>
       <ul>{b.questions.map((q: string) => <li key={q}>{q}</li>)}</ul>
       <h2>A what-if to try</h2>

@@ -44,7 +44,7 @@ from .screening import RUNGS
 STATES = ["unwatched", "insufficient", "clear", "easing", "reached"]
 
 TRIGGER_ORDER = ["watch", "ready", "act"]
-TRIGGER_LABEL = {"watch": "Watch", "ready": "Get ready", "act": "Act now"}
+TRIGGER_LABEL = {"watch": "Watch", "ready": "Get ready", "act": "Review response options"}
 
 
 def _directions(rung: str | None, pace: dict, level: dict) -> set[str]:
@@ -311,13 +311,13 @@ def _chain_words(chain: dict, stages: list[dict], reached: str | None, sign: str
         if all(s["state"] == "unwatched" for s in stages):
             return ("We have no live figure for any stage of this chain, so this test cannot be checked "
                     "against the data at all. What it would take is listed below.")
-        base = "Nothing has travelled along this chain: the earliest stage we can read is quiet."
+        base = "The available data do not meet the first screening rule. A disruption may still go undetected."
     else:
         s = next(x for x in stages if x["id"] == reached)
         c = s["counts"]
-        base = (f"The readings along this chain have reached the stage “{s['label'].lower()}”: "
-                f"{c['firing']} of the {c['watched']} figures we watch there {'is' if c['firing'] == 1 else 'are'} "
-                "saying so. " + s["what"])
+        base = (f"The last matching scenario stage is “{s['label'].lower()}”. "
+                f"{c['firing']} of {c['watched']} readings meet the rule here. "
+                "A match alone cannot establish cause or timing.")
         if sign:
             base += f" On the team's judgement that matches the “{TRIGGER_LABEL[sign].lower()}” sign below."
             fired = [w for st in stages if st["id"] == reached for w in st["watch"] if w["firing"]]
@@ -329,12 +329,12 @@ def _chain_words(chain: dict, stages: list[dict], reached: str | None, sign: str
             base += " That does not yet match any of the three warning signs below."
     if unsupported:
         names = ", ".join(f"“{stage_meta[u]['label'].lower()}”" for u in unsupported)
-        base += (f" A reading further down the chain, at {names}, has also moved — but nothing upstream of it has, "
-                 "so this chain is not the explanation. Look for another cause, such as prices across the board.")
+        base += (f" A later stage, {names}, also has a match, but nothing upstream establishes "
+                 "a complete sequence. Check for other explanations or gaps in coverage.")
     easing = [s["label"].lower() for s in stages if s["state"] == "easing"]
     if easing:
-        base += (" Earlier in this disruption the evidence reached " + ", ".join(easing)
-                 + "; it has since gone quiet, which is not the same as never having happened.")
+        base += (" A previous release matched " + ", ".join(easing)
+                 + ". The signal is marked as easing because it has since gone quiet or lacks recent evidence.")
     if unwatched:
         names = ", ".join(stage_meta[u]["label"].lower() for u in unwatched)
         base += (f" We have no figure at all for {'the stage' if len(unwatched) == 1 else 'the stages'} "
@@ -357,7 +357,7 @@ def summary(t: dict) -> dict:
         "furthest": ([{"id": c["id"], "title": c["title"], "stage": c["stage_reached"],
                        "stage_label": c["stage_reached_label"], "sign": c["sign_supported"],
                        "sign_label": c["sign_supported_label"]} for c in moving[:3]]),
-        "text": (f"Of the {len(chains)} chains we follow, {len(moving)} show readings that have moved along them."
+        "text": (f"{len(moving)} of {len(chains)} scenarios meet at least the first screening rule."
                  if moving else
-                 f"None of the {len(chains)} chains we follow shows readings that have moved along it."),
+                 f"No initial match was recorded across the {len(chains)} scenarios."),
     }

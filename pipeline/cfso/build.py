@@ -76,6 +76,34 @@ def _check_extract(sid: str, ext: dict) -> None:
         raise SourceError("extract has no observation date")
 
 
+# Maximum age in days measured from the reference period's START. Editorial
+# review intervals include the period and the usual lag of its publication.
+TABLE_RULES = {
+    "diesel": ("diesel", "Fuel prices", "monthly", 100),
+    "farm_inputs": ("farm_inputs", "Farm input costs", "quarterly", 310),
+    "retail": ("store_prices", "Retail food prices", "monthly", 100),
+    "rail": ("rail_freight", "Rail freight", "monthly", 145),
+    "provinces_food_cpi": ("provincial_prices", "Provincial CPI", "monthly", 100),
+    "food_insecurity": ("food_insecurity", "Food insecurity", "annual", 1120),
+    "stoppages": ("work_stoppages", "Work stoppages", "monthly", 145),
+}
+
+
+def table_status(ext: dict, today: date) -> dict:
+    result = {}
+    for key, (indicator, title, freq, limit) in TABLE_RULES.items():
+        end = ext.get("table_ends", {}).get(key)
+        age = (today - date.fromisoformat(end[:10])).days if end else None
+        status = ("unavailable" if end is None else "error" if key in ext.get("group_errors", {})
+                  else "stale" if age > limit else "ok")
+        result[indicator] = {
+            "label": title, "health": status, "age_days": age,
+            "retrieved_at": ext.get("groups", {}).get(key, {}).get("retrieved_at", ext.get("retrieved_at")),
+            "observation_end": end, "stale_after_days": limit, "expected_frequency": freq,
+        }
+    return result
+
+
 def source_health(log: dict, extracts: dict) -> list[dict]:
     today = utc_now().date()
     out = []
@@ -95,6 +123,10 @@ def source_health(log: dict, extracts: dict) -> list[dict]:
             health = "stale"
         else:
             health = "ok"
+        tables = table_status(ext, today) if sid == "CA-08" and ext and not st.get("error") else {}
+        issues = [x["label"] for x in tables.values() if x["health"] != "ok"]
+        if issues:
+            health = "error" if any(x["health"] in ("error", "unavailable") for x in tables.values()) else "stale"
         out.append({
             "id": sid, "provider": reg["provider"], "dataset": reg["dataset"],
             "documentation_url": reg["documentation_url"], "endpoint": reg["endpoint"],
@@ -105,7 +137,7 @@ def source_health(log: dict, extracts: dict) -> list[dict]:
             "observation_end": obs, "age_days": age,
             "retrieved_at": ext.get("retrieved_at") if ext else None,
             "last_attempt_at": st.get("last_attempt_at"), "last_success_at": st.get("last_success_at"),
-            "error": st.get("error"),
+            "tables": tables, "error": ("Review " + ", ".join(issues)) if issues else st.get("error"),
             "behind_publisher_days": (ext or {}).get("behind_publisher_days"),
             "publisher_latest": (ext or {}).get("page_latest_week_end"),
         })
@@ -117,7 +149,7 @@ def source_health(log: dict, extracts: dict) -> list[dict]:
 LATE_WORDS = {
     "continuous": "continuously", "business_days": "every business day", "monthly": "monthly",
     "weekly": "weekly", "daily": "daily", "event_driven": "whenever there is news",
-    "annual": "once a year", "three_times_a_year": "three times a year",
+    "annual": "annual", "quarterly": "quarterly", "three_times_a_year": "three times a year",
 }
 
 
@@ -141,6 +173,7 @@ def mark_lateness(inds: list[dict], sources: list[dict], today: date) -> None:
             except ValueError:
                 age = None
         srcs = [health[sid] for sid in ind.get("source_ids", []) if sid in health]
+        srcs = [{**s, **s.get("tables", {}).get(ind["id"], {})} for s in srcs]
         late = [s for s in srcs if s["health"] in ("stale", "error", "unavailable")]
         h["age_days"] = age
         h["late"] = bool(late)
@@ -151,14 +184,15 @@ def mark_lateness(inds: list[dict], sources: list[dict], today: date) -> None:
         if s["health"] == "unavailable":
             note = (f"{_the(s['provider'])} could not be read at all in this update, so there is no current figure. "
                     "Treat it as missing, not as unchanged.")
+        elif s["health"] == "error":
+            note = (f"We could not refresh this table from {s['provider']}. "
+                    f"The last available observation is dated {long_date(s['observation_end'])}.")
         elif (s.get("behind_publisher_days") or 0) > 7 and s.get("publisher_latest"):
             note = (f"{_the(s['provider'])} lists figures to {long_date(s['publisher_latest'])}, but its data file stops at "
                     f"{long_date(s['observation_end'])}. This is the last figure in the file, not a current one.")
         else:
-            note = (f"{_the(s['provider'])} normally publishes {rhythm}, but has published nothing since "
-                    f"{long_date(s['observation_end'])}"
-                    + (f", {s['age_days']} days ago" if s.get("age_days") is not None else "")
-                    + ". This is the last figure it published, not a current one.")
+            note = (f"This {rhythm} series is beyond our review interval. "
+                    f"The last observation we could verify is dated {long_date(s['observation_end'])}.")
         h["late_note"] = note
         h["late_source"] = {"id": s["id"], "provider": s["provider"], "health": s["health"],
                             "observation_end": s["observation_end"], "age_days": s.get("age_days"),

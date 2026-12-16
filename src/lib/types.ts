@@ -80,6 +80,7 @@ export interface Source {
   browser_live: boolean; registry_status: string; health: "ok" | "stale" | "error" | "unavailable";
   observation_end?: string; age_days?: number; retrieved_at?: string; last_attempt_at?: string;
   last_success_at?: string; error?: string;
+  tables?: Record<string, {label: string; health: string; stale_after_days: number; observation_end?: string; retrieved_at?: string; expected_frequency: string}>;
 }
 export interface EventItem {
   id: string; kind: "weather_alert" | "recall" | "gov_notice" | "global_hazard" | "us_alert"; evidence_class: string;

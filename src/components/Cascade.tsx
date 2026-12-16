@@ -186,20 +186,19 @@ export function CascadeLine({ chain }: { chain: Chain }) {
           {allUnwatched
             ? "No live figures for this chain"
             : chain.unsupported_stages.length > 0
-              ? "Nothing has travelled along this chain in order"
-              : "Nothing has travelled along this chain"}
+              ? "Incomplete sequence of readings"
+              : "No initial match"}
         </span>
         {chain.unsupported_stages.length > 0 && (
-          <span className="muted small"> One reading near the end of the chain has moved, but no
-            earlier link has, so a shock travelling along this chain is unlikely to be the cause.</span>
+          <span className="muted small"> A later stage matches, but the data cannot link it to this scenario.</span>
         )}
       </span>
     );
   }
   return (
     <span className="casc-line">
-      <span className="tag firing">Reached: {chain.stage_reached_label}</span>
-      {chain.sign_supported_label && <span className="tag sign">Scenario rule · {chain.sign_supported_label === "Act now" ? "Review response options" : chain.sign_supported_label}</span>}
+      <span className="tag firing">Scenario match · {chain.stage_reached_label}</span>
+      {chain.sign_supported_label && <span className="tag sign">Scenario rule · {chain.sign_supported_label}</span>}
       {chain.rests_on_late_data && <span className="tag late">On late data</span>}
     </span>
   );
