@@ -22,7 +22,7 @@ export function Header({ section }: { section: string }) {
     <header className="top" onKeyDown={e => { if (e.key === "Escape") { setOpen(false); document.getElementById("menu-btn")?.focus(); } }}>
       <div className="wrap topbar">
         <a className="brand" href="#/" onClick={() => setOpen(false)}>
-          <img src={import.meta.env.BASE_URL + "logo.svg"} width="48" height="48" alt="" />
+          <img src={import.meta.env.BASE_URL + "logo.png"} width="56" height="56" alt="" />
           <div><b>Canada Food System Observatory</b>
             <span>Arrell Food Institute · University of Guelph</span></div>
         </a>
