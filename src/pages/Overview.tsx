@@ -1,161 +1,120 @@
-// The front page: what this site is, how it is organised, and where things stand
-// today, in two figures. Everything else lives one click away, in numbered order.
-import { Evidence } from "../components/Badges";
-import { LIVE_NODE, STEPS, TOUR } from "../content/plain";
-import { INDIC, NODES } from "../legacy/core.js";
+import HistoryPlot, { amount, type Plot } from "../components/HistoryPlot";
 import { useData } from "../lib/data";
-import { dateTime } from "../lib/format";
-import { href } from "../lib/router";
+import { longDate, monthYear } from "../lib/format";
 import type { Indicator, Situation } from "../lib/types";
 
-export default function Overview() {
-  const { data: s } = useData<Situation>("situation.json");
-  const { data: indData } = useData<{ indicators: Indicator[] }>("indicators.json");
-  const { data: ongoing } = useData<{ items: any[] }>("ongoing.json");
-  return (
-    <>
-      <section className="hero">
-        <div className="hero-text">
-          <h1>Is Canada's food system ready for the next shock?</h1>
-          <p className="lede">
-            Droughts, animal diseases, strikes and trade disputes will keep happening. Whether one becomes a
-            crisis depends on how much backup the food system has, and on how early people act.
-          </p>
-          <p>
-            This site brings Canada's official food-system data together in one place and reads it in four
-            steps, from how food moves to how a bad year could unfold.
-          </p>
-          <p><a className="btn big" href={href(TOUR[0].path)}>Start at step 1 →</a></p>
-          <p><a href={href("/briefs")}>Or go straight to this week's update</a></p>
-          <ul className="meta-list">
-            <li>{TOUR.length} short pages, read in order</li>
-            <li>Official data, updated four times a day</li>
-            <li>A research tool, not an official warning service</li>
-          </ul>
-        </div>
-        <Framework />
-      </section>
+const topics = [
+  ["food_affordability", "Grocery prices", "Are wages keeping up with grocery prices?", "National averages can hide the pressure on households with low or fixed incomes.", "Compare retail prices", "retail"],
+  ["diesel", "Fuel costs", "How much does diesel cost?", "The average covers five cities. It gives a sense of pressure on transport costs. Farm contracts can differ.", "See prices farmers receive", "farm"],
+  ["prairie_drought", "Drought", "How much of the Prairies is in drought?", "The figures cover land south of 54°N. Crop losses depend on the timing of dry weather and the crops in the ground.", "Check crop yields", "crops"],
+  ["grain_stocks", "Grain stocks", "How much grain is in storage?", "The weekly count covers licensed facilities. Farmers also hold grain on their farms.", "Explore field crops", "crops"],
+  ["rail_freight", "Rail freight", "How much grain moves by rail?", "Rail volumes reflect demand as well as capacity. A drop alone cannot tell us whether a route is blocked.", "Explore grain destinations", "trade"],
+  ["food_insecurity", "Food insecurity", "Who struggles to afford food?", "The survey covers the ten provinces. It measures household experience over the previous year and takes time to publish.", "Explore retail prices", "retail"],
+];
+type Series = {
+  rows: { t: string; food: number; wage: number }[];
+  series: {rows: {t: string | null; v: number | null; med: number | null}[]}[];
+  lines: {id: string; points: {t: string; v: number | null}[]}[];
+};
 
-      <section aria-labelledby="h-today" className="today">
-        <div className="today-head">
-          <h2 id="h-today">Today, along the food chain</h2>
-          <span className="small muted">{s ? `Updated ${dateTime(s.generated_at)}` : "Loading…"}</span>
-        </div>
-        <p className="small muted" style={{ maxWidth: "80ch", marginTop: 0 }}>
-          Each box is one link in the chain. It shows how exposed the link is (our rating, from page 2.1) and
-          whether any of the official figures we follow there stand out today (page 2.2). Choose a box to open it.
-        </p>
-        {indData ? <ChainFigure inds={indData.indicators} ongoing={ongoing?.items || []} /> : <p className="muted">Loading…</p>}
-        {s && <NowInOneLine s={s} />}
-      </section>
-
-      <p className="notice judge small" style={{ marginTop: 18 }}>
-        No one checks the automatic updates before they are published, so treat them as a starting point for
-        questions, not as advice. Only the responsible agency can issue a warning. Labels such as{" "}
-        <Evidence cls="observation" /> and <Evidence cls="author_judgement" /> tell you what kind of information
-        you are looking at. <a href={href("/about")}>About the data →</a>
-      </p>
-    </>
-  );
-}
-
-/* How the site is organised: four numbered steps and the pages inside each.
- * Steps 2 and 3 are the ones the automatic updates refresh. */
-function Framework() {
-  return (
-    <figure className="framework" aria-labelledby="fw-cap">
-      <figcaption id="fw-cap"><b>How this site works</b></figcaption>
-      <div className="fw-shocks"><b>Shocks:</b> extreme weather, plant and animal disease, conflict and trade disputes, failures of transport or computer systems, policy decisions</div>
-      <div className="fw-body">
-        <ol className="fw-steps">
-          {STEPS.map((x) => (
-            <li key={x.n}>
-              <a className="fw-step" href={href(x.path)}>
-                <span className="num">{x.n}</span>
-                <span className="fw-t"><b>{x.title}</b><span>{x.q}</span></span>
-              </a>
-              {(x.n === 2 || x.n === 3) && <span className="fw-live">↻ Updated with new data four times a day</span>}
-              <span className="fw-pages">
-                {TOUR.filter((t) => t.step === x.n).map((t) => (
-                  <a key={t.id} href={href(t.path)}><span className="sn">{t.id}</span>{t.title}</a>
-                ))}
-              </span>
-            </li>
-          ))}
-        </ol>
-      </div>
-      <p className="fw-out">→ What could be agreed before the next shock, and when to act</p>
-    </figure>
-  );
-}
-
-const MAIN = ["inputs", "farms", "transport", "processing", "stores"];
-const RANK: Record<string, number> = { High: 3, Raised: 2 };
-
-/* The food chain, with each link's exposure (team rating) and today's figures. */
-function ChainFigure({ inds, ongoing }: { inds: Indicator[]; ongoing: any[] }) {
-  const nodes = NODES as any[];
-  const Box = ({ id }: { id: string }) => {
-    const n = nodes.find((x) => x.id === id);
-    const xs = inds.filter((i) => LIVE_NODE[i.id] === id);
-    const look = xs.filter((i) => i.headline.screen?.worth_a_look);
-    const late = xs.filter((i) => (i.headline as any).late_note);
-    const weak = (INDIC as any[]).filter((i) => i.node === id);
-    const lvl = weak.reduce((m: string, i: any) => ((RANK[i.level] || 0) > (RANK[m] || 0) ? i.level : m), "");
-    return (
-      <a className={`cbox${look.length ? " look" : ""}`} href={href(`/system?node=${id}`)}>
-        <b>{n?.name || id}</b>
-        <span className="row">Exposure: {lvl ? <span className={`lvl ${lvl}`}>{lvl === "High" ? "high" : "raised"}</span> : <span className="muted">not rated</span>}</span>
-        <span className="row">
-          {xs.length === 0 ? <span className="muted">No live figure yet</span>
-            : look.length ? <span className="flag">◆ {look.length} of {xs.length} figures stand out</span>
-            : <span className="ok">● {xs.length} figure{xs.length === 1 ? "" : "s"}, none stand out</span>}
-        </span>
-        {late.length > 0 && <span className="row late">{late.length} out of date</span>}
-      </a>
-    );
+function plotFor(id: string, d: Series): Plot {
+  if (id === "food_affordability") return {
+    labels: ["Groceries", "Hourly wages"], title: "Change from a year earlier", unit: "Percent", digits: 1,
+    rows: d.rows.slice(-36).map(r => ({ date: monthYear(r.t), values: [r.food, r.wage] })),
   };
-  const og = ongoing[0];
-  return (
-    <figure className="chainfig2" aria-label="Diagram of Canada's food chain with today's status at each link">
-      {og && (
-        <a className="shockbox" href={href("/threats/ongoing")}>
-          <span className="tag">Ongoing disruption · day {og.days}</span>
-          <b>{og.title}</b>
-          <span className="small">Reaches farm supplies through fertilizer and fuel prices. {og.live?.state === "still_showing" ? "Still showing in the shipping data." : "Check the latest data."}</span>
-        </a>
-      )}
-      <div className="cmain">
-        {MAIN.map((id, i) => (
-          <div key={id} className="cstep">
-            {i > 0 && <span className="carrow" aria-hidden="true">→</span>}
-            <Box id={id} />
-          </div>
-        ))}
-      </div>
-      <div className="cbranches">
-        <div className="cbranch exp"><span className="barrow" aria-hidden="true">↓ sold abroad: grain, oilseeds, meat</span><Box id="exports" /></div>
-        <div className="cbranch imp"><span className="barrow" aria-hidden="true">↑ bought abroad: most fresh fruit, many vegetables</span><Box id="imports" /></div>
-      </div>
-    </figure>
-  );
+  if (id === "grain_stocks") return {
+    labels: ["This crop year", "Prior median"], title: "Stocks by crop week", unit: "Million tonnes", digits: 2,
+    rows: d.series[0].rows.filter(r => r.t).map(r => ({
+      date: longDate(r.t).replace(/([A-Za-z]{3})[a-z]+/, "$1"),
+      values: [r.v,r.med].map(v => v == null ? null : v / 1000)
+    })),
+  };
+  const spec: Record<string,[string[],string[],string,string,number,number]> = {
+    diesel: [["avg"],["Five cities"],"Self-serve diesel","Cents per litre",1,1],
+    rail_freight: [["grain","potash"],["Grain and canola","Potash"],"Rail shipments","Million tonnes",2,1e6],
+    prairie_drought: [["AB","SK","MB"],["Alberta","Saskatchewan","Manitoba"],"Moderate drought or worse","% of southern area",1,1],
+    food_insecurity: [["any","children"],["All ages","Under 18"],"People in food-insecure households","Percent",1,1],
+  };
+  const [keys,labels,title,unit,digits,scale] = spec[id];
+  const lines = keys.map(k => new Map(d.lines.find(l => l.id === k)?.points.map(p => [p.t,p.v])));
+  const dates = [...new Set(lines.flatMap(l => [...l.keys()]))].sort().slice(-36);
+  return { labels, title, unit, digits, rows: dates.map(t => ({
+    date: id === "food_insecurity" ? t.slice(0,4) : monthYear(t),
+    values: lines.map(l => l.get(t) == null ? null : l.get(t)! / scale)
+  })) };
 }
 
-/* The state of the system in one line each, for a reader who has thirty seconds. */
-function NowInOneLine({ s }: { s: Situation }) {
-  const t = s.transmission;
-  const look = s.counts?.worth_a_look ?? 0;
-  const total = s.counts?.indicators ?? 0;
-  const late = s.gaps?.length ?? 0;
-  return (
-    <ul className="nowline3">
-      <li><span className="sn">2.2</span><span><b>{look} of {total}</b> official figures stand out today, meaning both our checks agree on them. <a href={href("/indicators/latest")}>See the figures →</a></span></li>
-      {t && <li><span className="sn">3.2</span><span>
-        {t.n_moving === 0
-          ? <>None of the <b>{t.n_chains}</b> chains of knock-on effects shows signs of a shock moving along it.</>
-          : <><b>{t.n_moving} of {t.n_chains}</b> chains of knock-on effects show signs of a shock moving along them{t.furthest[0]?.stage_label && <>; the furthest has reached “{t.furthest[0].stage_label.toLowerCase()}”</>}.</>}{" "}
-        <a href={href("/threats/chains")}>See the chains →</a></span></li>}
-      {late > 0 && <li><span className="sn">!</span><span><b>{late}</b> source{late === 1 ? " is" : "s are"} late or unavailable, so some figures are the last ones published. <a href={href("/briefs")}>Which ones →</a></span></li>}
-    </ul>
-  );
+function Finding({ topic, indicator }: {topic: string[]; indicator: Indicator}) {
+  const [id,,question,note,more,view] = topic;
+  const {data, error} = useData<Series>("series/" + id + ".json");
+  const h = indicator.headline;
+  const plot = data && plotFor(id, data);
+  const latest = plot?.rows[plot.rows.length - 1]?.values;
+  const first = latest?.[0], second = latest?.[1];
+  const duo = id === "food_affordability";
+  return <section className="finding" aria-labelledby="question">
+    <div className="finding-text" aria-live="polite">
+      <div className="kicker">{h.period_label || "Latest available period"}</div>
+      <h1 id="question">{question}</h1>
+      {h.late && <p className="flag">{h.late_note || "The source needs review. This is the last available observation."}</p>}
+      {duo && first != null && second != null ? <>
+        <div className="pair"><div><b>{amount(first)}%</b>Grocery prices</div><div><b>{amount(second)}%</b>Hourly wages</div></div>
+        <p>Compared with a year earlier, {first === second ? "both changed at the same rate." :
+          "the annual change in " + (second > first ? "hourly wages" : "grocery prices") + " was " + amount(Math.abs(first-second)) + " percentage " + (Math.abs(first-second).toFixed(1) === "1.0" ? "point" : "points") + " higher."}</p>
+      </> : <p className="answer">{h.text.split(/(?<=\.)\s/)[0]}</p>}
+      <p className="context">{note}</p>
+      <div className="actions">
+        <a className="primary" href={"#/indicators/" + id}>See the evidence <span aria-hidden="true">→</span></a>
+        <a href={"#/compare?view=" + view}>{more} →</a>
+      </div>
+    </div>
+    <div className="figure">
+      {error ? <p role="alert">The chart could not be verified. <button onClick={() => location.reload()}>Reload data</button></p> :
+        plot ? <HistoryPlot plot={plot} /> : <p role="status">Loading observations…</p>}
+      <div className="credit">Source · <a href={"#/indicators/" + id}>{id === "grain_stocks" ? "Canadian Grain Commission" : id === "prairie_drought" ? "Agriculture and Agri-Food Canada" : "Statistics Canada"}</a>
+        {id === "grain_stocks" && " · Median for the same week in the preceding five crop years"}</div>
+    </div>
+  </section>;
+}
+
+const tracks = [
+  ["Production", "What did farms produce?", "Compare harvests, yields and land area across ten crops.", "/compare?view=crops"],
+  ["Markets", "What prices do farmers receive?", "Follow prices received for crops, milk, meat and eggs.", "/compare?view=farm"],
+  ["Trade", "Where does Canadian grain go?", "Explore monthly shipments by grain and destination.", "/compare?view=trade"],
+  ["Households", "What do groceries cost locally?", "Check the price of a specific item and package size.", "/compare?view=retail"],
+];
+
+export default function Overview({topic}: {topic: string | null}) {
+  const current = topics.find(t => t[0] === topic) || topics[0];
+  const {data, error} = useData<{indicators: Indicator[]}>("indicators.json");
+  const {data: sit} = useData<Situation>("situation.json");
+  const indicator = data?.indicators.find(i => i.id === current[0]);
+  const n = data?.indicators.filter(i => i.headline.screen?.worth_a_look && !i.headline.late).length;
+  return <div className="overview">
+    <div className="choose">
+      <span className="kicker">In focus</span>
+      <nav className="switch" aria-label="Choose a question">{topics.map(([id,label]) =>
+        <a key={id} href={"#/?topic=" + id} aria-current={id === current[0] ? "true" : undefined}>{label}</a>)}</nav>
+    </div>
+    {indicator ? <Finding key={current[0]} indicator={indicator} topic={current} /> :
+      error || data ? <p role="alert">This reading is unavailable. <a href="#/about">Review data coverage</a></p> : <p role="status">Loading Canadian observations…</p>}
+    <section className="explore">
+      <div className="linehead"><h2>From Canadian farms to the table</h2><a href="#/system">How the system works →</a></div>
+      <div className="tracks">
+        {tracks.map(([stage,title,desc,path],i) => <a href={"#"+path} key={stage}>
+          <span className="kicker">0{i+1} &nbsp; {stage}</span><h3>{title}</h3><p>{desc}</p><b aria-hidden="true">↗</b></a>)}
+      </div>
+    </section>
+    <section className="follow">
+      <div><div className="kicker">In this release {sit && " · " + longDate(sit.generated_at)}</div><h2>What warrants a closer look?</h2>
+        {data && <p><b>{n} of {data.indicators.length} indicator groups</b> have a recent reading that stands out under the screening rules. An unusual reading can have several explanations.</p>}
+        <a href="#/indicators/latest?check=review">Review the figures →</a></div>
+      <div className="follow-list">
+        <a href="#/briefs">Read the weekly brief <span>Archive →</span></a>
+        <a href="#/threats/warnings">Check official notices <span>Warnings →</span></a>
+        <a href="#/threats/chains">Trace possible knock-on effects <span>Evidence →</span></a>
+        <a href="#/threats/tests">Try a what-if test <span>Scenarios →</span></a>
+      </div>
+    </section>
+  </div>;
 }

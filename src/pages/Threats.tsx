@@ -100,7 +100,7 @@ export function ChainsPage() {
   return (
     <>
       <StepHead id="3.2" />
-      <p style={{ maxWidth: "75ch" }}>A shock rarely stays where it starts. A drought becomes a short harvest, then high feed prices, then dearer meat. For each of the seven what-if tests we have written out this chain of knock-on effects, from the first pressure to the shop shelf, and named the published figures that would show the shock passing each link.</p>
+      <p style={{maxWidth:"75ch"}}>Drought can reduce harvests, push up feed costs and eventually affect meat prices. For each scenario we ask which links in that sequence match the published data. The same readings can have other causes.</p>
       <div className="chainfig" role="img" aria-label="How to read a chain: a stage counts only if the stage before it counts too. A stage with no figure stops the chain.">
         <div className="cf-stage on"><b>First pressure</b><span>e.g. little rain on the Prairies</span></div><span className="cf-arrow" aria-hidden="true">→</span>
         <div className="cf-stage on"><b>First link hit</b><span>e.g. crops and pasture suffer</span></div><span className="cf-arrow" aria-hidden="true">→</span>
@@ -108,10 +108,8 @@ export function ChainsPage() {
         <div className="cf-stage"><b>Reaches people</b><span>e.g. food prices rise</span></div>
       </div>
       <p className="small muted" style={{ maxWidth: "75ch" }}>How to read a chain: a stage counts only if the stage before it counts too, so a high price at the shop on its own is not evidence that a shock travelled. A stage with no figure to watch stops the chain; we mark it unwatched, not clear. The details are on the About the data page.</p>
-      <h2>Where each chain stands today</h2>
-      {tr && <p>{moving.length
-        ? <>Of the {chains.length} chains, <b>{moving.length === 1 ? "one shows" : `${moving.length} show`}</b> signs of a shock moving along {moving.length === 1 ? "it" : "them"}.</>
-        : <>None of the {chains.length} chains shows signs of a shock moving along it.</>}</p>}
+      <h2>Which scenarios match the readings?</h2>
+      {tr && <p><b>{moving.length} of {chains.length} scenarios</b> meet at least the first screening rule. The rules are research assumptions. A match cannot establish that a disruption occurred or justify an intervention on its own.</p>}
       {!tr ? <p className="muted">Loading…</p> : (
         <div className="grid2">
           {chains.map((c) => (

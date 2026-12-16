@@ -8,13 +8,14 @@ import Exposure from "./pages/Exposure";
 import Game from "./pages/Game";
 import { ExposurePage, IndicatorDetail, IndicatorList } from "./pages/Indicators";
 import Overview from "./pages/Overview";
+import Compare from "./pages/Compare";
 import System from "./pages/System";
 import { ChainsPage, NowPage, RegisterPage, TestPage, TestsPage } from "./pages/Threats";
 import Ongoing from "./pages/Ongoing";
 import { BadYear, TimelinesPage } from "./pages/Timelines";
 
 const TITLES: Record<string, string> = {
-  "": "Overview", system: "The system", indicators: "The indicators", threats: "The threats",
+  "": "Overview", compare: "Compare places", system: "The system", indicators: "The indicators", threats: "The threats",
   timelines: "Possible timelines", briefs: "This week", about: "About the data",
 };
 // Addresses used by the first version of the site, kept working.
@@ -24,7 +25,10 @@ export default function App() {
   const { path, query } = useRoute();
   const [sec, sub] = path;
   useEffect(() => { document.title = `${TITLES[sec || ""] || "Page"} · Canada Food System Observatory`; }, [sec]);
-  useEffect(() => { window.scrollTo(0, 0); }, [path.join("/")]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    document.getElementById("main")?.focus({ preventScroll: true });
+  }, [path.join("/")]);
   if (sec === "lab") {
     const to = !sub ? "/threats/tests" : sub === "year" ? "/timelines/bad-year" : sub === "game" ? "/timelines/game" : sub === "register" ? "/threats/all" : `/threats/${sub}`;
     location.replace("#" + to); return null;
@@ -35,10 +39,11 @@ export default function App() {
     case undefined:
       // The day-by-day archive moved to the "This week" page.
       if (query.get("day")) { location.replace(`#/briefs?day=${query.get("day")}`); return null; }
-      page = <Overview />; break;
+      page = <Overview topic={query.get("topic")} />; break;
+    case "compare": page = <Compare query={query} />; break;
     case "system": page = <System key={query.get("node") || ""} node={query.get("node") || undefined} />; break;
     case "indicators":
-      page = !sub ? <ExposurePage /> : sub === "latest" ? <IndicatorList /> : <IndicatorDetail id={sub} product={query.get("product") || undefined} />;
+      page = !sub ? <ExposurePage /> : sub === "latest" ? <IndicatorList key={query.get("check") || ""} filter={query.get("check")} /> : <IndicatorDetail id={sub} product={query.get("product") || undefined} />;
       break;
     case "threats":
       page = !sub ? <NowPage /> : sub === "chains" ? <ChainsPage /> : sub === "tests" ? <TestsPage /> : sub === "all" ? <RegisterPage />

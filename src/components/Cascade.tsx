@@ -13,7 +13,7 @@ import type { Chain, Sign, Stage, StageWatch } from "../lib/types";
 import { Evidence } from "./Badges";
 
 const STAGE_STATE: Record<string, { label: string; cls: string }> = {
-  reached: { label: "Readings here are saying so", cls: "reached" },
+  reached: { label: "Meets the screening rule", cls: "reached" },
   easing: { label: "Was reached earlier, now quiet", cls: "easing" },
   clear: { label: "Nothing unusual here", cls: "clear" },
   insufficient: { label: "Not enough data to tell", cls: "thin" },
@@ -128,16 +128,14 @@ function SignBlock({ g }: { g: Sign }) {
 export default function Cascade({ chain, note }: { chain: Chain; note?: string }) {
   return (
     <section className="cascade" aria-labelledby={`casc-${chain.id}`}>
-      <h3 id={`casc-${chain.id}`}>What the live figures say about this chain</h3>
+      <h3 id={`casc-${chain.id}`}>How the readings compare with this scenario</h3>
       <p className="lede">{chain.summary}</p>
       <p className="cascade-verdict">{chain.text}</p>
 
       <h4 className="sub">The chain, stage by stage</h4>
       <p className="muted small">
-        Each stage is a link in the chain. A stage counts as reached only if every stage before it has been
-        reached too: a shock travelling along a chain leaves a mark at each link it passes, so a reading at the
-        far end on its own does not show that it travelled. Where we have no figure for a link, the chain stops
-        there, because we cannot know whether a shock passed through it.
+        Each stage counts only when the earlier stages also meet the scenario rules. A missing measure stops the sequence.
+        Different indicators cover different dates. Even a full sequence cannot establish the timing or cause of a disruption.
       </p>
       <ol className="stages">
         {chain.stages.map((s, i) => <StageBlock key={s.id} s={s} n={i + 1} total={chain.stages.length} />)}
@@ -201,7 +199,7 @@ export function CascadeLine({ chain }: { chain: Chain }) {
   return (
     <span className="casc-line">
       <span className="tag firing">Reached: {chain.stage_reached_label}</span>
-      {chain.sign_supported_label && <span className="tag sign">Matches “{chain.sign_supported_label}”</span>}
+      {chain.sign_supported_label && <span className="tag sign">Scenario rule · {chain.sign_supported_label === "Act now" ? "Review response options" : chain.sign_supported_label}</span>}
       {chain.rests_on_late_data && <span className="tag late">On late data</span>}
     </span>
   );

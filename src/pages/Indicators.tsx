@@ -39,7 +39,7 @@ export function ExposurePage() {
   return (
     <>
       <StepHead id="2.1" />
-      <p style={{ maxWidth: "75ch" }}>We use two kinds of indicator. This page shows the first: <b>how exposed</b> each link in the chain is. These are published facts that change slowly, such as how much of a product Canada imports. The next page shows the second kind: <b>what is happening now</b>.</p>
+      <div className="actions" style={{marginBlock:"0 18px"}}><a className="primary" href="#/indicators/latest">See the latest figures →</a><a href="#/compare">Compare places →</a></div>
       <KindsFigure at="exposure" />
       <section aria-labelledby="h-weak">
         <h2 id="h-weak" className="sr-only">{(INDIC as any[]).length} weak points</h2>
@@ -80,21 +80,40 @@ export function ExposurePage() {
   );
 }
 
-export function IndicatorList() {
-  const { data } = useData<{ indicators: Indicator[] }>("indicators.json");
-  const inds = [...(data?.indicators || [])].sort((a, b) => ORDER.indexOf(a.role) - ORDER.indexOf(b.role));
-  /* Only the top rung each figure can actually reach counts here: see the
-     note below the cards. */
-  const nLook = inds.filter((i) => i.headline.screen?.worth_a_look).length;
+export function IndicatorList({filter}: {filter?: string | null}) {
+  const { data, error } = useData<{ indicators: Indicator[] }>("indicators.json");
+  const [query,setQuery] = useState("");
+  const [role,setRole] = useState("");
+  const [check,setCheck] = useState(filter === "review" ? "review" : "");
+  const inds = (data?.indicators || []).filter(i => {
+    const h = i.headline;
+    if (role && i.role !== role) return false;
+    if (check === "review" && (h.late || !h.screen?.worth_a_look)) return false;
+    if (check === "late" && !h.late) return false;
+    return [i.title,i.question,i.definition,...(i.items || []).map(x=>x.label)].join(" ").toLowerCase().includes(query.trim().toLowerCase());
+  });
   return (
     <>
       <StepHead id="2.2" />
-      <p style={{ maxWidth: "75ch" }}>These are official figures that we collect automatically and compare with the same time of year in past years. They are grouped by the question they help answer. Choose any card to see the figure over time.</p>
-      <KindsFigure at="latest" />
-      <section aria-labelledby="h-live">
-        <h2 id="h-live" className="sr-only">The latest figures</h2>
-        <p className="small muted">Collected automatically from government and international agencies. Each card says what period the figure covers and how old it is: some figures arrive days after the fact, others months. {data && <b>{nLook} of {inds.length} are worth a closer look today.</b>}</p>
-        {!data ? <p className="muted">Loading…</p> : ORDER.map((r) => {
+      <section aria-label="The latest figures">
+        <div className="find-row">
+          <div className="fields">
+            <label>Search the figures<input type="search" placeholder="Try grain, diesel or wages" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+            <label>Topic<select value={role} onChange={e=>setRole(e.target.value)}>
+              <option value="">All topics</option>{ORDER.map(r=><option value={r} key={r}>{ROLE[r]}</option>)}
+            </select></label>
+            <label>Show<select value={check} onChange={e=>setCheck(e.target.value)}>
+              <option value="">All readings</option><option value="review">Worth a closer look</option><option value="late">Source needs review</option>
+            </select></label>
+          </div>
+          <div className="linehead" style={{margin:0}}>
+            <p role="status" className="small">{data && <>{inds.length} of {data.indicators.length} groups &nbsp;
+              {(query || role || check) && <button className="chip" onClick={()=>{setQuery("");setRole("");setCheck("");if(filter) location.hash="#/indicators/latest";}}>Clear filters</button>}</>}</p>
+            <a href="#/compare">Compare places →</a>
+          </div>
+        </div>
+        {check === "review" && <p className="small">At least one reading in each group meets its screening rule. The main figure can be within its usual range while an individual series stands out.</p>}
+        {error ? <p role="alert">Unable to load this release. <button onClick={()=>location.reload()}>Reload data</button></p> : !data ? <p className="muted">Loading…</p> : ORDER.map((r) => {
           const xs = inds.filter((i) => i.role === r);
           if (!xs.length) return null;
           return (
@@ -104,18 +123,10 @@ export function IndicatorList() {
             </div>
           );
         })}
-        <div className="notice info" style={{ marginTop: 14 }}>
-          <b>How we decide what is worth a closer look.</b> We run two checks on every figure.
-          The <b>level check</b> asks whether the latest reading is higher or lower than the same week or month
-          in each of the past five years. The <b>pace check</b> asks whether it is moving faster than it usually
-          moves at this time of year. Prices are converted to today's dollars before either check.
-          <br /><br />
-          The two answer different questions, and the level check on its own is weak: with five years to compare,
-          the highest or lowest reading happens about one year in three by chance alone, and on a figure that
-          climbs year after year it happens almost every time. So a figure is only called out when <b>both</b>{" "}
-          checks agree, or when only one of them can be run for that figure and it fires. Each card says which.
-          Even then it is a reason to look closer, not proof of a problem.
-        </div>
+        <details className="more"><summary>How we decide what warrants a closer look</summary>
+          <p>Where the history permits, we check the level and pace of change against the same time in previous years. A series stands out if both checks agree, or if the only applicable check fires. A record in a short series can happen by chance.</p>
+          <a href="#/about">Review the methods and limits →</a>
+        </details>
       </section>
       <StepFoot id="2.2" />
     </>
@@ -203,8 +214,9 @@ function FourQuestions({ i }: { i: Indicator }) {
 }
 
 export function IndicatorDetail({ id, product }: { id: string; product?: string }) {
-  const { data } = useData<{ indicators: Indicator[]; release_id: string }>("indicators.json");
+  const { data, error } = useData<{ indicators: Indicator[]; release_id: string }>("indicators.json");
   const { data: sources } = useData<Source[]>("sources.json");
+  if (error) return <p role="alert">Unable to verify this release. <button onClick={()=>location.reload()}>Reload data</button></p>;
   if (!data) return <p className="muted">Loading…</p>;
   const i = data.indicators.find((x) => x.id === id);
   if (!i) return <p>We could not find that indicator. <a href={href("/indicators/latest")}>See all indicators</a>.</p>;
@@ -234,7 +246,7 @@ export function IndicatorDetail({ id, product }: { id: string; product?: string 
         <div className="cue" style={{ marginBottom: 6 }}><Trend t={i.headline.trend} freq={i.frequency} /><Age t={i.headline.observation_end} freq={i.frequency} /></div>
         <p className="small muted">Period covered: <b>{i.headline.period_label}</b>. {srcs[0]?.retrieved_at && <>Collected {dateTime(srcs[0].retrieved_at)}.</>}</p>
         {id === "weather_alerts" ? <p><a href={href("/threats/warnings?kind=weather_alert")}>See every alert in effect, on a map →</a></p> : <IndicatorChart id={id} kind={i.chart} initial={product} />}
-        {id !== "weather_alerts" && <p className="noprint"><button className="btn ghost" onClick={download}>Download these figures (spreadsheet file)</button></p>}
+        {id !== "weather_alerts" && <p className="noprint"><button className="btn ghost" onClick={download}>Download chart data (CSV)</button></p>}
       </section>
 
       {id === "prairie_drought" && (

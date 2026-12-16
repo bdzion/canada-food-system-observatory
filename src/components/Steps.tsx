@@ -1,7 +1,5 @@
-/* Where am I, and where next? Every step page shows the four steps, the pages
- * inside the current step, its own number, and a link to the next page. The
- * whole site reads as one numbered sequence (see TOUR in content/plain.ts). */
-import { STEPS, TOUR, tourPage } from "../content/plain";
+/* The main navigation already lists the four steps. Only repeat local links. */
+import { TOUR, tourPage } from "../content/plain";
 import { href } from "../lib/router";
 
 function Rail({ id }: { id: string }) {
@@ -10,13 +8,6 @@ function Rail({ id }: { id: string }) {
   const inStep = TOUR.filter((t) => t.step === cur.step);
   return (
     <div className="rail">
-      <ol className="steps" aria-label="The four steps of this site">
-        {STEPS.map((x) => (
-          <li key={x.n} aria-current={x.n === cur.step ? "step" : undefined} className={x.n < cur.step ? "done" : undefined}>
-            <a href={href(x.path)}><span className="num">{x.n}</span>{x.title}</a>
-          </li>
-        ))}
-      </ol>
       {inStep.length > 1 && (
         <ol className="substeps" aria-label={`Pages in step ${cur.step}`}>
           {inStep.map((t) => (
@@ -52,7 +43,7 @@ export function StepFoot({ id }: { id: string }) {
   return (
     <nav className="stepfoot" aria-label="Previous and next pages">
       {prev ? <a href={href(prev.path)}>← {prev.id} {prev.title}</a> : <a href={href("/")}>← Overview</a>}
-      {next ? <a className="btn" href={href(next.path)}>Next: {next.id} {next.title} →</a>
+      {next ? <a className="btn" href={href(next.path)}>Next · {next.id} {next.title} →</a>
         : <a className="btn" href={href("/briefs")}>You have reached the end. See this week's update →</a>}
     </nav>
   );

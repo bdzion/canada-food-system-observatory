@@ -1,0 +1,97 @@
+"""Use the built app and its real, staged release. No access to production writes."""
+import json
+import time
+from pathlib import Path
+from urllib.request import urlopen
+
+from playwright.sync_api import sync_playwright
+
+BASE = "http://127.0.0.1:4173/canada-food-system-observatory/"
+root = Path("public/data")
+manifest = json.loads((root / "manifest.json").read_text())
+tables = ["CA-13", "CA-14", "CA-15", "CA-16"]
+for sid in tables:
+    assert "comparisons/" + sid + ".json" in manifest["files"], sid
+for _ in range(35):
+    try:
+        urlopen(BASE, timeout=1).close()
+        break
+    except OSError:
+        time.sleep(.3)
+
+issues = []
+with sync_playwright() as pw:
+    browser = pw.chromium.launch()
+    for width in (1366, 390, 320, 768):
+        page = browser.new_page(viewport={"width":width, "height":900}, reduced_motion="reduce")
+        page.set_default_timeout(8000)
+        page.on("pageerror", lambda error: issues.append(str(error)))
+        page.route("https://**/*", lambda route: route.abort())
+
+        def check(label):
+            page.wait_for_timeout(120)
+            bad = page.evaluate("""() => {
+                if (document.documentElement.scrollWidth <= innerWidth + 1) return []
+                return Array.from(document.querySelectorAll('body *')).filter(e =>
+                    e.getBoundingClientRect().right>innerWidth+1 && !e.closest('.tablewrap,.table-scroll,.leaflet-container')
+                ).map(e=>e.tagName+'.'+e.className+' '+e.textContent.slice(0,28)).slice(0,6)
+            }""")
+            if bad:
+                issues.append((label, width, bad))
+            print("CHECK", width, label, page.locator('h1').first.inner_text()[:60] if page.locator('h1').count() else '',flush=True)
+
+        page.goto(BASE)
+        page.locator(".history-svg").wait_for()
+        check("overview")
+        if width < 876:
+            page.locator("#menu-btn").click()
+            assert page.locator("#nav").is_visible()
+            page.keyboard.press("Escape")
+        for n in range(6):
+            page.locator(".choose a").nth(n).click()
+            page.locator(".history-svg").wait_for()
+            page.locator(".trace input").press("Home")
+            assert page.locator(".trace input").input_value() == "0"
+            page.locator(".plot-table summary").click()
+            assert page.locator(".plot-table td").count() > 0
+            check("chart " + str(n))
+        page.locator(".actions a").last.click()
+        for n in range(4):
+            page.locator(".switch a").nth(n).click()
+            page.locator(".ranked button").first.wait_for()
+            page.locator(".fields select").nth(0).select_option(index=1)
+            page.locator(".fields select").nth(1).select_option(index=1)
+            page.locator(".ranked button").nth(1).click()
+            page.wait_for_function("location.hash.includes('place=')")
+            check("compare " + str(n))
+            if n:
+                page.locator(".prior summary").click()
+                page.locator(".prior .history-svg").wait_for()
+                check("prior " + str(n))
+            if width == 1366:
+                with page.expect_download() as down:
+                    page.locator(".provenance button").click()
+                assert "Collected UTC" in Path(down.value.path()).read_text(encoding="utf-8-sig")
+                place = page.locator(".fields select").last.input_value()
+                page.reload()
+                page.locator(".ranked button").first.wait_for()
+                assert page.locator(".fields select").last.input_value() == place
+        page.goto(BASE+"#/indicators/latest?check=review")
+        page.locator(".find-row .chip").click()
+        page.locator("input[type=search]").fill("diesel")
+        page.locator(".index-card").first.wait_for()
+        check("search")
+        page.locator(".index-card").first.click()
+        page.locator("h1").wait_for()
+        check("detail")
+        if width in (390,1366):
+            for path in ["system","indicators","indicators/latest","indicators/food_affordability",
+                         "threats","threats/chains","threats/rail","timelines","timelines/game","briefs","about"]:
+                page.goto(BASE+"#/"+path)
+                page.wait_for_timeout(190)
+                assert page.locator("main").inner_text().strip() and "Page not found" not in page.locator("main").inner_text(), path
+                check(path)
+        page.close()
+    browser.close()
+print("Browser issues", issues)
+assert not issues

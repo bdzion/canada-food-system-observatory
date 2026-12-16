@@ -4,12 +4,12 @@ import { useEffect, useState } from "react";
 export function parse(): { path: string[]; query: URLSearchParams } {
   const h = location.hash.replace(/^#\/?/, "");
   const [p, q] = h.split("?");
-  return { path: p.split("/").filter(Boolean).map(decodeURIComponent), query: new URLSearchParams(q || "") };
+  return { path: p.split("/").filter(Boolean).map((s) => { try { return decodeURIComponent(s); } catch { return s; } }), query: new URLSearchParams(q || "") };
 }
 export function useRoute() {
   const [r, set] = useState(parse());
   useEffect(() => {
-    const on = () => { set(parse()); const main = document.getElementById("main"); if (main && !location.hash.includes("#sec-")) window.scrollTo({ top: 0 }); };
+    const on = () => set(parse());
     addEventListener("hashchange", on);
     return () => removeEventListener("hashchange", on);
   }, []);

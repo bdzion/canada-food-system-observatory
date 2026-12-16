@@ -12,18 +12,18 @@ export const evClass = (id: string) => (id === "weather_alerts" ? "official_aler
 export default function IndicatorCard({ i, role = true, compact = false }: { i: Indicator; role?: boolean; compact?: boolean }) {
   const h = i.headline;
   return (
-    <a className="card" href={href(`/indicators/${i.id}`)}>
+    <a className="card index-card" href={href(`/indicators/${i.id}`)}>
       <div className="meta">{role && <span className="pill">{ROLE[i.role] || i.role}</span>}<Evidence cls={evClass(i.id)} /></div>
       <h4>{i.title}</h4>
-      {!compact && <p className="muted small">{i.question}</p>}
-      <p style={{ marginTop: 6 }}>{h.text}</p>
+      {!compact && h.screen?.counts && h.screen.worth_a_look && <span className="small">At least one of {h.screen.counts.n} readings stands out.</span>}
+      <p>{h.text.split(/(?<=\.)\s/)[0]}</p>
       <div className="cue">
         <Spark values={h.spark} label={`${i.title}: recent readings`} />
         <Trend t={h.trend} freq={i.frequency} />
         <Age t={h.observation_end} freq={i.frequency} />
       </div>
       <div className="period">{h.period_label} <StateChip state={h.state} direction={h.direction} screen={h.screen} /></div>
-      {h.late && <p className="rung warn">Late: this source has not published since then.</p>}
+      {h.late && <p className="rung warn">Check the date and source before use.</p>}
     </a>
   );
 }
