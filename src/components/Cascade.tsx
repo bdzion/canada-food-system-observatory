@@ -91,14 +91,14 @@ function SignBlock({ g }: { g: Sign }) {
       <div className="sign-head">
         <h4>{g.label}</h4>
         {g.supported
-          ? <span className="tag firing">The readings match this now</span>
+          ? <span className="tag firing">Matches the published readings</span>
           : g.fired_without_support
             ? <span className="tag thin">A reading here has moved, but nothing earlier in the chain has</span>
             : <span className="tag quiet">Not matched by the readings</span>}
       </div>
       <p>{g.text}</p>
       <p className="small muted">
-        What would put us here: {g.min_firing === 1 ? "at least one" : `at least ${g.min_firing}`} of the{" "}
+        The rule requires {g.min_firing === 1 ? "at least one" : `at least ${g.min_firing}`} of the{" "}
         {g.watched} figure{g.watched === 1 ? "" : "s"} at the stage “{g.stage_label.toLowerCase()}”.{" "}
         <Evidence cls="author_judgement" /> The level that counts is our rating, not a measurement.
       </p>

@@ -11,10 +11,11 @@ export function amount(v: number | null, digits = 1) {
 export default function HistoryPlot({ plot }: { plot: Plot }) {
   const { rows, labels, unit, title, digits } = plot;
   const [ref, w] = useWidth<HTMLDivElement>(520);
-  const [cursor, setCursor] = useState<number | null>(null);
+  const [pinned, setPinned] = useState<number | null>(null);
+  const [hover, setHover] = useState<number | null>(null);
   const numbers = rows.flatMap(r => r.values).filter((n): n is number => n !== null && Number.isFinite(n));
   if (!numbers.length) return <p>No observations for this period.</p>;
-  const last = rows.length - 1, at = Math.min(cursor ?? last, last);
+  const last = rows.length - 1, at = Math.min(hover ?? pinned ?? last, last);
   const top = Math.max(...numbers, 0), bottom = Math.min(...numbers, 0);
   const guess = (top - bottom || 1) / 4, power = 10 ** Math.floor(Math.log10(guess));
   const step = ([1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(v => v * power >= guess) || 10) * power;
@@ -36,8 +37,9 @@ export default function HistoryPlot({ plot }: { plot: Plot }) {
       role="img" aria-label={title + ". " + unit + ". " + describe}
       onPointerMove={e => {
         const box = e.currentTarget.getBoundingClientRect();
-        setCursor(Math.min(last, Math.max(0, Math.round(((e.clientX - box.left) * w / box.width - left) * last / (right - left)))));
-      }} onPointerLeave={e => { if (e.pointerType === "mouse") setCursor(null); }}>
+        const mark = Math.min(last, Math.max(0, Math.round(((e.clientX - box.left) * w / box.width - left) * last / (right - left))));
+        if (e.pointerType === "mouse") setHover(mark); else setPinned(mark);
+      }} onPointerLeave={e => { if (e.pointerType === "mouse") setHover(null); }}>
       {Array.from({length:high-low+1},(_,j) => j+low).map(k => <g key={k} transform={"translate(0 " + y(k*step) + ")"}>
         <line x1={left} x2={right} stroke={k ? "#dce4dd" : "#81928c"} strokeDasharray={k ? "3 3" : ""} />
         <text x={left-9} y="4" textAnchor="end">{tick(k)}</text>
@@ -64,7 +66,7 @@ export default function HistoryPlot({ plot }: { plot: Plot }) {
     </svg>
     {last > 0 && <label className="trace"><span>Explore dates</span>
       <input aria-label="Explore dates" type="range" min={0} max={last} value={at} aria-valuetext={describe + ", " + unit}
-        onChange={e => setCursor(+e.target.value)} /></label>}
+        onChange={e => { setHover(null); setPinned(+e.target.value); }} /></label>}
     <details className="plot-table">
       <summary>View {rows.length} observations as a table</summary>
       <div className="table-scroll"><table><caption>{title} · {unit}</caption>

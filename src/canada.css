@@ -124,6 +124,10 @@ footer .kbd {color:var(--ink);background:var(--mist)}
 .ranked [aria-pressed=true] i span {background:var(--cedar)}
 .provenance {border-top:1px solid var(--line);padding:18px 0;margin-top:24px;font-size:.91rem}
 .provenance p {margin:6px 0}
+.explain {border-block:1px solid var(--line);margin:0 0 20px;background:white}
+.explain > summary {padding:16px 20px}
+.explain > .panel {margin:0;border:0}
+#sys-detail .card + .card {margin-top:10px}
 .flag {padding:9px 13px;border-left:3px solid var(--rust);background:#fff2e5;font-size:.91rem}
 .index-card.card {display:flex;flex-direction:column;gap:8px;padding:19px;margin:0}
 .index-card.card h4 {font:600 1.24rem/1.2 var(--font-display);margin:0}

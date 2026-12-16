@@ -28,7 +28,7 @@ export default function System({ node }: { node?: string }) {
     const b = byNode(id);
     const w = worst(id);
     return (
-      <button className={`sysnode${main && id !== "stores" ? " main" : ""}`} aria-pressed={sel === id} onClick={() => { setSel(id); if (window.innerWidth < 900) setTimeout(() => document.getElementById("sys-detail")?.scrollIntoView({ behavior: "smooth" }), 50); }}>
+      <button className={`sysnode${main && id !== "stores" ? " main" : ""}`} aria-pressed={sel === id} onClick={() => { setSel(id); location.hash = "#/system?node=" + id; if (window.innerWidth < 900) setTimeout(() => document.getElementById("sys-detail")?.scrollIntoView({ behavior: "auto" }), 50); }}>
         <b>{n.name}{w && <span className={`lvl ${w}`}>{w === "High" ? "high exposure" : "raised"}</span>}</b>
         <span className="what">{n.what}</span>
         <span className="counts">{b.weak.length} weak point{b.weak.length === 1 ? "" : "s"} · {b.threats.length} threat{b.threats.length === 1 ? "" : "s"} · {b.live.length} live figure{b.live.length === 1 ? "" : "s"}</span>
@@ -40,8 +40,7 @@ export default function System({ node }: { node?: string }) {
   return (
     <>
       <StepHead id="1" />
-      <p style={{ maxWidth: "75ch" }}>Food reaches Canadians through a chain. Farms need fertilizer, fuel, seed and workers. Grain and livestock move by truck and rail to processors, ports and stores. Much of what we grow is sold abroad, and much of our fresh fruit and vegetables is bought abroad. A problem at any link can travel along the chain.</p>
-      <p style={{ maxWidth: "75ch" }}>Choose a link in the map to see its weak points, the threats that could hit it, and the figures we follow there.</p>
+      <p>Choose a link to see what could interrupt it, how exposed Canada is and which figures to follow.</p>
       <section className="panel" aria-label="Map of Canada's food system">
         <div className="sysmap">
           {MAIN.map((id) => <Node key={id} id={id} main />)}
@@ -55,6 +54,7 @@ export default function System({ node }: { node?: string }) {
         <div className="eyebrow">Selected link</div>
         <h2>{cur.name}</h2>
         <p>{cur.what}</p>
+        <p><a href={"#/compare?view="+(({farms:"crops",inputs:"farm",exports:"trade",transport:"trade"} as Record<string,string>)[sel] || "retail")}>Compare related figures →</a></p>
         <div className="grid3">
           <div>
             <h3>Weak points</h3>

@@ -14,21 +14,58 @@ const CORRECTIONS: { date: string; text: string }[] = [
    new value reads as English even before someone adds it. */
 const FREQ: Record<string, string> = { continuous: "continuously", business_days: "every business day", monthly: "monthly", weekly: "weekly", daily: "daily", event_driven: "whenever there is news", annual: "once a year", three_times_a_year: "three times a year", quarterly: "every three months", biweekly: "every two weeks" };
 const freqWords = (k: string) => FREQ[k] || k.replace(/_/g, " ");
-const HEALTH: Record<string, string> = { ok: "Working", stale: "Data older than usual", error: "Latest update failed; showing earlier data", unavailable: "No data" };
+const HEALTH: Record<string, string> = { ok: "Within review interval", stale: "Past review interval", error: "Refresh needs review", unavailable: "No data" };
 
 export default function About() {
-  const { data: src } = useData<Source[]>("sources.json");
+  const { data: src, error } = useData<Source[]>("sources.json");
   const { data: ind } = useData<{ indicators: Indicator[] }>("indicators.json");
   const { data: man } = useData<Manifest>("manifest.json");
-  const go = (a: string) => (e: React.MouseEvent) => { e.preventDefault(); document.getElementById(`sec-${a}`)?.scrollIntoView({ behavior: "smooth" }); };
+  const go = (a: string) => (e: React.MouseEvent) => { e.preventDefault(); document.getElementById(`sec-${a}`)?.scrollIntoView({ behavior: "auto" }); };
   return (
     <>
       <div className="eyebrow">About the data</div>
       <h1>Where the figures come from, and how far to trust them</h1>
-      <p className="lede">Everything on this site can be checked. This page lists every source, how often we collect it, how each figure is worked out, and what the site will not claim.</p>
+      <p className="lede">A release combines figures from different periods. Check the date, geography and unit before comparing them. Scenario rules reflect research judgements.</p>
       <nav className="chips" aria-label="On this page">
-        {[["who", "Who made this"], ["rules", "Our rules"], ["labels", "The labels"], ["updates", "How updates work"], ["sources", "Sources"], ["indicators", "How each figure is worked out"], ["unusual", "What is worth a closer look"], ["chains", "Chains of knock-on effects"], ["ratings", "Our team's ratings"], ["limits", "Limits"], ["corrections", "Corrections"], ["reuse", "Reuse"]].map(([a, l]) => <a key={a} className="chip" href={`#sec-${a}`} onClick={go(a)}>{l}</a>)}
+        {[["sources", "Sources"], ["updates", "How updates work"], ["who", "Who made this"], ["rules", "Our rules"], ["labels", "The labels"], ["indicators", "How each figure is worked out"], ["unusual", "What is worth a closer look"], ["chains", "Chains of knock-on effects"], ["ratings", "Our team's ratings"], ["limits", "Limits"], ["corrections", "Corrections"], ["reuse", "Reuse"]].map(([a, l]) => <a key={a} className="chip" href={`#sec-${a}`} onClick={go(a)}>{l}</a>)}
       </nav>
+
+      <section className="panel" id="sec-sources">
+        {error && <p role="alert">Source information is unavailable. <button onClick={()=>location.reload()}>Try again</button></p>}
+        <h2>Source coverage and dates</h2>
+        <p>{src && <b>{src.filter(s=>s.health==="ok").length} of {src.length} feeds are within their review intervals. </b>}
+          Each interval is a research choice that allows time for publication. Feed counts include separate tables from the same provider. The observation date may represent the start or end of a period.</p>
+        <p><a href="#/compare">Compare places</a> uses the published national series, where available. No provincial average is substituted. The farm price index has a 2007 base. Retail prices refer to the listed package size. Grain weights are converted from thousands of tonnes and summed by grain, month and destination.</p>
+        <p className="small">Each comparison download includes the period, measure, unit, source link, release and any available series identifier. <a href={import.meta.env.BASE_URL+"data/manifest.json"}>Release file list and checksums</a></p>
+        <div className="tablewrap"><table className="data">
+          <thead><tr><th>Source</th><th>Status</th><th>Latest observation</th><th>Last collection</th><th>Terms of use</th></tr></thead>
+          <tbody>{[...(src || [])].sort((a,b)=>Number(a.health==="ok")-Number(b.health==="ok")).map((s) => (
+            <tr key={s.id}>
+              <td><a href={s.documentation_url}>{s.provider}</a><div className="small">{s.dataset}</div>
+                {s.tables && Object.keys(s.tables).length > 0 && <details className="more">
+                  <summary>Check each table</summary>
+                  <ul>{Object.entries(s.tables).map(([key,v])=><li key={key}>
+                    <a href={"#/indicators/"+key}>{v.label}</a> · {v.expected_frequency} · {longDate(v.observation_end)}
+                    <div className="small">{HEALTH[v.health]} · Review after {days(v.stale_after_days)} · Collected {dateTime(v.retrieved_at)}</div>
+                  </li>)}</ul>
+                </details>}
+                <div className="small muted">Published {freqWords(s.expected_frequency)}</div></td>
+              <td><span className={`dot ${s.health}`} />{HEALTH[s.health]}{s.error && <div className="small muted">{s.error}</div>}</td>
+              <td>{longDate(s.observation_end)}{s.age_days != null && <div className="small muted">{days(s.age_days)} old · {s.id==="CA-08" ? "See individual intervals" : "Review after " + days(s.stale_after_days)}</div>}</td>
+              <td className="small">{dateTime(s.retrieved_at || s.last_success_at)}</td>
+              <td className="small">{s.licence_url ? <a href={s.licence_url}>{s.licence}</a> : s.licence}</td></tr>))}</tbody>
+        </table></div>
+      </section>
+
+      <section className="panel" id="sec-updates">
+        <h2>How updates work</h2>
+        <p>Four scheduled runs a day check which feeds are due. The regional price, crop and grain tables are checked once a day. Other sources follow their own schedules. A publisher can revise older data. The release time tells you when we assembled the files.</p>
+        <p>Each release lists the size and SHA-256 checksum of its current files. The site verifies these on secure connections before showing data. Earlier briefs and daily snapshots retain their original dates.</p>
+        <p>If a source cannot be reached, the site keeps the last good figures with their original dates and marks the source as not working. Nothing is filled in.</p>
+        <p>The weather map on page 3.1 also checks Environment and Climate Change Canada directly each time you open it. Every Monday the program writes the weekly brief for the week just ended. A copy of each day's summary is kept, so you can see what the site showed on an earlier day.</p>
+        <p>The plain-language summaries are assembled by fixed rules from the checked figures, not written by artificial intelligence. Each summary links to the figures it describes.</p>
+        {man && <p className="small">Latest update {dateTime(man.generated_at)} (version <span className="kbd">{man.release_id}</span>){man.run_url ? <> · <a href={man.run_url}>technical log</a></> : null}.</p>}
+      </section>
 
       <section className="panel" id="sec-who">
         <h2>Who made this, and why</h2>
@@ -57,30 +94,6 @@ export default function About() {
         <div className="tablewrap"><table className="data"><tbody>
           {Object.entries(EVIDENCE).map(([k, [, d]]) => <tr key={k}><td><Evidence cls={k} /></td><td>{d}</td></tr>)}
         </tbody></table></div>
-      </section>
-
-      <section className="panel" id="sec-updates">
-        <h2>How updates work</h2>
-        <p>Four times a day, a computer program collects the latest figures from each source, checks them, compares them with past years and publishes the result here. A new update replaces the old one only after every file passes its checks.</p>
-        <p>If a source cannot be reached, the site keeps the last good figures with their original dates and marks the source as not working. Nothing is filled in.</p>
-        <p>The weather map on page 3.1 also checks Environment and Climate Change Canada directly each time you open it. Every Monday the program writes the weekly brief for the week just ended. A copy of each day's summary is kept, so you can see what the site showed on an earlier day.</p>
-        <p>The plain-language summaries are assembled by fixed rules from the checked figures, not written by artificial intelligence. Each summary links to the figures it describes.</p>
-        {man && <p className="small">Latest update {dateTime(man.generated_at)} (version <span className="kbd">{man.release_id}</span>){man.run_url ? <> · <a href={man.run_url}>technical log</a></> : null}.</p>}
-      </section>
-
-      <section className="panel" id="sec-sources">
-        <h2>Sources and whether they are working</h2>
-        <div className="tablewrap"><table className="data">
-          <thead><tr><th>Source</th><th>Status</th><th>Latest data</th><th>Last collected</th><th>Terms of use</th></tr></thead>
-          <tbody>{(src || []).map((s) => (
-            <tr key={s.id}>
-              <td><a href={s.documentation_url}>{s.provider}</a><div className="small">{s.dataset}</div><div className="small muted">Published {freqWords(s.expected_frequency)}</div></td>
-              <td><span className={`dot ${s.health}`} />{HEALTH[s.health]}{s.error && <div className="small muted">{s.error}</div>}</td>
-              <td>{longDate(s.observation_end)}{s.age_days != null && <div className="small muted">{days(s.age_days)} old; marked late after {days(s.stale_after_days)}</div>}</td>
-              <td className="small">{dateTime(s.last_success_at || s.retrieved_at)}</td>
-              <td className="small">{s.licence_url ? <a href={s.licence_url}>{s.licence}</a> : s.licence}</td></tr>))}</tbody>
-        </table></div>
-        <p className="small muted">Next to add: the Canadian Food Inspection Agency's animal-disease records, crop maps to show which weather alerts fall on farmland, and news reports to confirm events.</p>
       </section>
 
       <section className="panel" id="sec-indicators">

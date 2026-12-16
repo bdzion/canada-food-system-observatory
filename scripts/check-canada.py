@@ -49,21 +49,26 @@ with sync_playwright() as pw:
             assert page.locator("#nav").is_visible()
             page.keyboard.press("Escape")
         for n in range(6):
-            page.locator(".choose a").nth(n).click()
+            choice = page.locator(".choose a").nth(n)
+            choice.click()
+            page.wait_for_function("n => document.querySelectorAll('.choose a')[n]?.hasAttribute('aria-current')", arg=n)
             page.locator(".history-svg").wait_for()
             page.locator(".trace input").press("Home")
-            assert page.locator(".trace input").input_value() == "0"
+            page.wait_for_function("document.querySelector('.trace input')?.value === '0'")
             page.locator(".plot-table summary").click()
             assert page.locator(".plot-table td").count() > 0
             check("chart " + str(n))
         page.locator(".actions a").last.click()
         for n in range(4):
             page.locator(".compare .switch a").nth(n).click()
+            page.wait_for_function("n => document.querySelectorAll('.compare .switch a')[n]?.hasAttribute('aria-current')", arg=n)
             page.locator(".ranked button").first.wait_for()
             page.locator(".fields select").nth(0).select_option(index=1)
+            page.wait_for_function("document.querySelectorAll('.fields select')[0]?.selectedIndex === 1")
             page.locator(".fields select").nth(1).select_option(index=1)
+            page.wait_for_function("document.querySelectorAll('.fields select')[1]?.selectedIndex === 1")
             page.locator(".ranked button").nth(1).click()
-            page.wait_for_function("location.hash.includes('place=')")
+            page.wait_for_function("document.querySelectorAll('.ranked button')[1]?.getAttribute('aria-pressed') === 'true'")
             check("compare " + str(n))
             if n:
                 page.locator(".prior summary").click()
@@ -89,7 +94,7 @@ with sync_playwright() as pw:
             for path in ["system","indicators","indicators/latest","indicators/food_affordability",
                          "threats","threats/chains","threats/rail","timelines","timelines/game","briefs","about"]:
                 page.goto(BASE+"#/"+path)
-                page.wait_for_timeout(190)
+                page.wait_for_timeout(300)
                 assert page.locator("main").inner_text().strip() and "Page not found" not in page.locator("main").inner_text(), path
                 check(path)
         page.close()

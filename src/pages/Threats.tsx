@@ -279,7 +279,7 @@ export function TestPage({ k }: { k: string }) {
   return (
     <>
       <Crumb parent="3.3" label={TEST_TITLE[k]} />
-      <div className="eyebrow">What-if test · a simple illustration, not a forecast</div>
+      <div className="eyebrow">What-if test · simulated outcomes</div>
       <h1>What if {TEST_TITLE[k].replace(/^./, (c) => c.toLowerCase())}?</h1>
       <p className="lede">{mc.q}</p>
       <div className="pathrow">
@@ -289,7 +289,7 @@ export function TestPage({ k }: { k: string }) {
 
       {!guess ? (
         <section className="guess">
-          <h2>Before you look: what is your guess?</h2>
+          <h2>What would you expect?</h2>
           <p>With the starting settings, how much lower is the total cost (losses plus the cost of responding) if the response starts at <b>“get ready”</b> rather than waiting for <b>“act now”</b>?</p>
           <div className="chips">{GUESSES.map(([l]) => <button key={l} className="chip" onClick={() => { saveGuess(k, l); setGuess(l); }}>{l}</button>)}</div>
           <button className="btn ghost" onClick={() => setGuess("skipped")}>Skip and show the results</button>
@@ -307,6 +307,7 @@ export function TestPage({ k }: { k: string }) {
           <aside>
             <div className="panel">
               <h3>Settings you can change</h3>
+              <p className="small muted">These starting values are assumptions. Check the basis of each value below. The estimates will change as you move the sliders.</p>
               {s.params.map((p: any) => (
                 <div className="ctrl" key={p.id}>
                   <label htmlFor={`in-${p.id}`}>{p.label}<output>{p.fmt(st[p.id])}</output></label>

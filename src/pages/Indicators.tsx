@@ -168,7 +168,7 @@ function FourQuestions({ i }: { i: Indicator }) {
                 {sc.level_luck && <> {sc.level_luck}</>}
               </p>
             )}
-            {i.headline.late && i.headline.late_note && <p className="small warn">{i.headline.late_note}</p>}
+
           </dd>
         </div>
         {r ? (
@@ -185,7 +185,7 @@ function FourQuestions({ i }: { i: Indicator }) {
                 {i.scenario && TEST_NAME[i.scenario] && (
                   <p className="small">
                     <a href={href(`/threats/${i.scenario}`)}>
-                      See how far that chain has travelled, and what the live figures say →
+                      Check which readings match this scenario →
                     </a>
                   </p>
                 )}
@@ -221,6 +221,15 @@ export function IndicatorDetail({ id, product }: { id: string; product?: string 
   const i = data.indicators.find((x) => x.id === id);
   if (!i) return <p>We could not find that indicator. <a href={href("/indicators/latest")}>See all indicators</a>.</p>;
   const srcs = (sources || []).filter((s) => i.source_ids?.includes(s.id));
+  const tables = srcs.map(s => ({...s, ...s.tables?.[id]}));
+  const related: Record<string, [string,string]> = {
+    farm_inputs:["farm","Prices farmers receive"], diesel:["farm","Farm prices by commodity"],
+    grain_stocks:["crops","Harvests by province"], farm_grain_stocks:["crops","Harvests by province"],
+    prairie_drought:["crops","Crop yields and production"], rail_freight:["trade","Grain destinations"],
+    grain_exports:["trade","Exports by destination"],
+    food_affordability:["retail","Retail prices by location"], store_prices:["retail","Retail prices by location"],
+    provincial_prices:["retail","Product prices by location"], food_insecurity:["retail","Retail prices by location"],
+  };
   const download = async () => {
     const d = await load(`series/${id}.json`);
     const blob = new Blob([toCSV(d)], { type: "text/csv" });
@@ -235,19 +244,26 @@ export function IndicatorDetail({ id, product }: { id: string; product?: string 
       <h1>{i.title}</h1>
       <p className="lede">{i.question}</p>
 
-      <FourQuestions i={i} />
+      {i.headline.late && <p className="flag">{i.headline.late_note}</p>}
+      {related[id] && <p><a href={"#/compare?view="+related[id][0]}>{related[id][1]} →</a></p>
 
       <section className="panel">
-        <h2>The figure over time</h2>
+        <h2>{i.headline.period_label || "Latest observation"}</h2>
+        <p>{i.headline.text.split(/(?<=\.)\s/)[0]}</p>
         <div className="meta" style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
           <Evidence cls={evClass(id)} />
           <StateChip state={i.headline.state} direction={i.headline.direction} screen={i.headline.screen} />
         </div>
         <div className="cue" style={{ marginBottom: 6 }}><Trend t={i.headline.trend} freq={i.frequency} /><Age t={i.headline.observation_end} freq={i.frequency} /></div>
-        <p className="small muted">Period covered: <b>{i.headline.period_label}</b>. {srcs[0]?.retrieved_at && <>Collected {dateTime(srcs[0].retrieved_at)}.</>}</p>
+        <p className="small muted">{tables.map(s => <span key={s.id}>{s.provider} · Collected {dateTime(s.retrieved_at)} &nbsp; </span>)}</p>
         {id === "weather_alerts" ? <p><a href={href("/threats/warnings?kind=weather_alert")}>See every alert in effect, on a map →</a></p> : <IndicatorChart id={id} kind={i.chart} initial={product} />}
         {id !== "weather_alerts" && <p className="noprint"><button className="btn ghost" onClick={download}>Download chart data (CSV)</button></p>}
       </section>
+
+      <details className="explain">
+        <summary>How to read this figure and what to check next</summary>
+        <FourQuestions i={i} />
+      </details>
 
       {id === "prairie_drought" && (
         <section className="panel">
