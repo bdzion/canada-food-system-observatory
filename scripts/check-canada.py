@@ -65,6 +65,14 @@ with sync_playwright() as pw:
             page.locator(".history-svg").wait_for()
             page.locator(".trace input").press("Home")
             page.wait_for_function("document.querySelector('.trace input')?.value === '0'")
+            # Include the middle grid lines, which may have more digits than the top label.
+            page.wait_for_function("""() => {
+              const svg = document.querySelector('.history-svg')
+              return svg && [...svg.querySelectorAll('text')].every(node => {
+                const r = node.getBBox()
+                return r.x >= 0 && r.x + r.width <= svg.viewBox.baseVal.width
+              })
+            }""")
             page.locator(".plot-table summary").click()
             assert page.locator(".plot-table td").count() > 0
             check("chart " + str(n))

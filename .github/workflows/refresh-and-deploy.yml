@@ -92,7 +92,23 @@ jobs:
       - run: npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
+        id: bundle
         with:
           path: dist
+      # Pages can query Actions before the upload is listed. Check the exact
+      # artifact from this attempt (a retry may have an older namesake).
+      - name: Confirm that Actions lists the uploaded site
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE_ID: ${{ steps.bundle.outputs.artifact_id }}
+        run: |
+          for delay in 2 3 5 10 15 25; do
+            sleep "$delay"
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=github-pages" \
+              --jq '.artifacts[] | select(.expired == false) | .id' | grep -Fxq "$BUNDLE_ID"; then
+              exit 0
+            fi
+          done
+          echo "::warning::Actions has not confirmed the package yet. Trying the Pages service directly."
       - id: deployment
         uses: actions/deploy-pages@v4

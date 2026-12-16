@@ -21,7 +21,9 @@ export default function HistoryPlot({ plot }: { plot: Plot }) {
   const step = ([1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(v => v * power >= guess) || 10) * power;
   const low = Math.floor(bottom / step), high = Math.max(low + 1, Math.ceil(top / step));
   const tick = (v: number) => (v * step).toLocaleString("en-CA", { maximumFractionDigits: 3 });
-  const left = 16 + Math.max(tick(low).length, tick(high).length) * 7, right = w - 12;
+  // Intermediate labels can be wider than both endpoints (e.g. 4.5 between 0 and 6).
+  const ticks = Array.from({ length: high-low+1 }, (_,i) => i+low);
+  const left = 18 + Math.max(...ticks.map(k => tick(k).length)) * 8, right = w - 12;
   const h = w < 425 ? 174 : 208;
   const x = (i: number) => last === 0 ? (left + right) / 2 : left + (right - left) * i / last;
   const y = (n: number) => 10 + (h - 20) * (high - n / step) / (high - low);
@@ -40,7 +42,7 @@ export default function HistoryPlot({ plot }: { plot: Plot }) {
         const mark = Math.min(last, Math.max(0, Math.round(((e.clientX - box.left) * w / box.width - left) * last / (right - left))));
         if (e.pointerType === "mouse") setHover(mark); else setPinned(mark);
       }} onPointerLeave={e => { if (e.pointerType === "mouse") setHover(null); }}>
-      {Array.from({length:high-low+1},(_,j) => j+low).map(k => <g key={k} transform={"translate(0 " + y(k*step) + ")"}>
+      {ticks.map(k => <g key={k} transform={"translate(0 " + y(k*step) + ")"}>
         <line x1={left} x2={right} stroke={k ? "#dce4dd" : "#81928c"} strokeDasharray={k ? "3 3" : ""} />
         <text x={left-9} y="4" textAnchor="end">{tick(k)}</text>
       </g>)}
