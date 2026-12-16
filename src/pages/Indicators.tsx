@@ -245,7 +245,7 @@ export function IndicatorDetail({ id, product }: { id: string; product?: string 
       <p className="lede">{i.question}</p>
 
       {i.headline.late && <p className="flag">{i.headline.late_note}</p>}
-      {related[id] && <p><a href={"#/compare?view="+related[id][0]}>{related[id][1]} →</a></p>
+      {related[id] && <p><a href={"#/compare?view="+related[id][0]}>{related[id][1]} →</a></p>}
 
       <section className="panel">
         <h2>{i.headline.period_label || "Latest observation"}</h2>

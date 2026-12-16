@@ -60,7 +60,7 @@ function Finding({ topic, indicator }: {topic: string[]; indicator: Indicator}) 
       {duo && first != null && second != null ? <>
         <div className="pair"><div><b>{amount(first)}%</b>Grocery prices</div><div><b>{amount(second)}%</b>Hourly wages</div></div>
         <p>Compared with a year earlier, {first === second ? "both changed at the same rate." :
-          "the annual change in " + (second > first ? "hourly wages" : "grocery prices") + " was " + amount(Math.abs(first-second)) + " percentage " + (Math.abs(first-second).toFixed(1) === "1.0" ? "point" : "points") + " higher."}</p>
+          "growth in " + (second > first ? "hourly wages" : "grocery prices") + " was " + amount(Math.abs(first-second)) + " percentage " + (Math.abs(first-second).toFixed(1) === "1.0" ? "point" : "points") + " higher."}</p>
       </> : <p className="answer">{h.text.split(/(?<=\.)\s/)[0]}</p>}
       <p className="context">{note}</p>
       <div className="actions">

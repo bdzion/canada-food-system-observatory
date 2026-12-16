@@ -41,9 +41,19 @@ with sync_playwright() as pw:
                 issues.append((label, width, bad))
             print("CHECK", width, label, page.locator('h1').first.inner_text()[:60] if page.locator('h1').count() else '',flush=True)
 
+        def accessibility(label):
+            page.add_script_tag(path="node_modules/axe-core/axe.min.js")
+            problems = page.evaluate("""async () => {
+                const a = await axe.run(document, {runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}})
+                return a.violations.map(v => [v.id,v.impact,v.nodes.slice(0,3).map(n => n.target)])
+            }""")
+            print("A11Y",width,label,problems,flush=True)
+            issues.extend((width,label,p) for p in problems if p[1] in ('critical','serious'))
+
         page.goto(BASE)
         page.locator(".history-svg").wait_for()
         check("overview")
+        accessibility("overview")
         if width < 876:
             page.locator("#menu-btn").click()
             assert page.locator("#nav").is_visible()
@@ -70,6 +80,7 @@ with sync_playwright() as pw:
             page.locator(".ranked button").nth(1).click()
             page.wait_for_function("document.querySelectorAll('.ranked button')[1]?.getAttribute('aria-pressed') === 'true'")
             check("compare " + str(n))
+            if n == 0: accessibility("compare")
             if n:
                 page.locator(".prior summary").click()
                 page.locator(".prior .history-svg").wait_for()
