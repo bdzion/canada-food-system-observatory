@@ -74,6 +74,7 @@ with sync_playwright() as pw:
             page.wait_for_function("n => document.querySelectorAll('.compare .switch a')[n]?.hasAttribute('aria-current')", arg=n)
             page.locator(".ranked button").first.wait_for()
             page.locator(".fields select").nth(0).select_option(index=1)
+            # Wait for the controlled select and its hash navigation.
             page.wait_for_function("document.querySelectorAll('.fields select')[0]?.selectedIndex === 1")
             page.locator(".fields select").nth(1).select_option(index=1)
             page.wait_for_function("document.querySelectorAll('.fields select')[1]?.selectedIndex === 1")
@@ -82,7 +83,7 @@ with sync_playwright() as pw:
             check("compare " + str(n))
             if n == 0: accessibility("compare")
             if n:
-                page.locator(".prior summary").click()
+                page.locator(".prior > summary").click()
                 page.locator(".prior .history-svg").wait_for()
                 check("prior " + str(n))
             if width == 1366:

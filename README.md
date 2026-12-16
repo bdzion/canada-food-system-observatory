@@ -1,8 +1,6 @@
 # Canada Food System Observatory
 
-**Shocks are inevitable. Crises are not. Watch the buffers.**
-
-A research prototype that follows what is hitting Canada's food system, what is absorbing it, and who would feel it. It reads official Canadian and global data automatically, runs two checks on every reading, and traces how far a shock has travelled along each of seven chains of knock-on effects, from the first pressure outside Canada to the moment it reaches a shop shelf.
+Explore grocery prices, wages, farm production and the movement of food in Canada. The Observatory shows the dates and sources behind each comparison. Seven what-if scenarios let readers test assumptions and compare decisions.
 
 **Live site:** https://bdzion.github.io/canada-food-system-observatory/
 
@@ -12,16 +10,17 @@ Developed at the Arrell Food Institute (AFI), University of Guelph, as the evide
 
 ## What the site does
 
-The site is written for readers who are new to the topic, such as policy staff. It reads as one numbered sequence of ten short pages. Every step page shows the four steps, the pages inside the current step, a progress bar, and a link to the next page.
+Readers can start with a single question, go directly to a figure, or follow the ten-page sequence. Select a place, product and period to share a comparison by URL. The [design and data review](docs/canada-review.md) explains the choices and limitations.
 
 | Page | Question it answers |
 |---|---|
-| **Overview** | What is this site, and where do things stand today? Two figures: how the site works (the four steps and their pages), and the food chain with each link's exposure and today's figures, including any ongoing disruption. |
+| **Overview** | What do the latest readings show? Choose grocery prices, diesel, drought, grain stocks, rail freight or food insecurity. |
+| **Compare places** | How does a product, crop or commodity vary by place? Select a reference period and export the selected table. |
 | **1 The food chain** | How does food move through Canada, and where can it get stuck? A clickable map of the chain, with the weak points, threats and live figures for each link. |
 | **2.1 Where Canada is exposed** | Which links have little backup? Twelve published facts, with the research team's exposure ratings. |
 | **2.2 The latest figures** | What do the latest official figures show? Official figures, each with four questions, two screening checks and the age of its data. One page per figure below it. |
 | **3.1 What is happening now** | Ongoing disruptions (with a live data check), weather warnings and notices in Canada, and disasters abroad checked against Canada's suppliers. |
-| **3.2 How a shock spreads** | How far a shock has travelled along each of the seven chains of knock-on effects. |
+| **3.2 How a shock spreads** | Which of seven scenario pathways match the public readings, and what evidence is missing? |
 | **3.3 What if?** | Seven tests of acting early, waiting, or doing nothing. One page per test below it. |
 | **3.4 All the threats we track** | The 18-threat register with the research team's ratings. |
 | **4.1 Four possible timelines** | Month-by-month stories of threats arriving together. |
@@ -30,7 +29,7 @@ The site is written for readers who are new to the topic, such as policy staff. 
 | **This week** | The latest summary, questions to ask, the what-if of the week, what changed, gaps in the data, a look-back to any earlier day, and the weekly briefs (with an RSS feed). |
 | **About the data** | Every source and whether it is working, how each figure is worked out, the labels used, the limits, and a corrections log. |
 
-The reading order lives in one place, `TOUR` in `src/content/plain.ts`; the navigation is built from it.
+The guided order is in `src/content/plain.ts`. The main navigation is in `src/components/Layout.tsx`.
 
 ## Data sources
 
@@ -53,6 +52,10 @@ The reading order lives in one place, `TOUR` in `src/content/plain.ts`; the navi
 | GL-06 | US National Weather Service alerts API | Crop- and road-relevant alerts in those four states |
 | CA-11 | Statistics Canada WDS: 32-10-0013 | Grain stocks including grain held on farms, three times a year |
 | CA-12 | Statistics Canada WDS: 16-10-0047 | Stock held by food processors against what they ship, monthly |
+| CA-13 | [Statistics Canada 32-10-0098](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3210009801) | Monthly farm product price indices, 14 groups |
+| CA-14 | [Statistics Canada 32-10-0359](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3210035901) | Ten field crops, production, yield and harvested area |
+| CA-15 | [Statistics Canada 18-10-0245](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810024501) | Sixteen retail product series with local coverage, extending CA-08 |
+| CA-16 | [Canadian Grain Commission](https://www.canada.ca/en/grain-commission/services/statistics/exports-grain-licensed-facilities.html) | Monthly net shipments for 11 grain categories by destination |
 
 Ongoing disruptions that no feed names (for example the closure of the Strait of Hormuz since 28 February 2026) are kept in `pipeline/ongoing.yml`: a short summary written by the team from cited sources, a last-reviewed date, and a link to the live indicator that shows whether the disruption is still visible in the data. The site flags an entry whose review is overdue.
 
@@ -74,7 +77,7 @@ Rules the code enforces: missing values stay missing (never zero); every value k
 
 ### Two screening checks, and a ladder
 
-Every reading gets two checks, and the site reports them separately rather than adding them together.
+Eligible national indicators have level and pace checks. Some allow only one or neither. The place comparisons provide context and remain outside these screens.
 
 - **The level check** — is the reading outside the full range of the same period in the past five years? This is the original rule, unchanged in code.
 - **The pace check** — is it moving faster than it usually moves at this time of year? Growth over the last quarter and the last year is standardised against the same periods in earlier years, following the method behind UN SDG indicator 2.c.1, the FAO [Indicator of Food Price Anomalies](https://unstats.un.org/sdgs/metadata/files/Metadata-02-0C-01.pdf), with its published weight and thresholds.
