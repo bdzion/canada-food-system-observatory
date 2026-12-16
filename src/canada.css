@@ -226,3 +226,4 @@ footer .kbd {color:var(--ink);background:var(--mist)}
   .labgrid .tiles {grid-template-columns:repeat(2,minmax(0,1fr))}
   .labgrid .tile {min-width:0;overflow-wrap:anywhere}
 }
+.sysnode {display:flex;flex-direction:column;justify-content:flex-start}

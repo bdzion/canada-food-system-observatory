@@ -6,11 +6,12 @@ import HistoryPlot, { amount } from "../components/HistoryPlot";
 type Cell = [number, string?, string?];
 type Group = {label: string; unit: string; periods: Record<string,Record<string,Cell>>};
 type Data = {release_id: string; retrieved_at: string; source_id: string; groups: Group[]};
+/* In food-chain order, as on the overview: farms, farm prices, exports, then the shop shelf. */
 const views = [
-  ["retail","CA-15","Retail prices","What does the same item cost?","These are average prices in Canadian dollars. Stores, varieties and brands differ. Use the grocery CPI for inflation. Whitehorse and Yellowknife represent cities only.","provincial_prices","Grocery inflation by province"],
-  ["farm","CA-13","Farm prices","How have farm prices changed since 2007?","The index tracks what farmers receive for their products. Each region’s 2007 average equals 100. A higher index means greater change since then. It does not establish which farmers receive more dollars or earn more profit.","farm_inputs","Costs faced by farmers"],
   ["crops","CA-14","Field crops","Where are Canadian crops grown?","Production is the harvested quantity. Yield measures output per harvested hectare. Statistics Canada can revise crop estimates as survey results arrive. Blank observations are excluded.","prairie_drought","Drought on the Prairies"],
+  ["farm","CA-13","Farm prices","How have farm prices changed since 2007?","The index tracks what farmers receive for their products. Each region’s 2007 average equals 100. A higher index means greater change since then. It does not establish which farmers receive more dollars or earn more profit.","farm_inputs","Costs faced by farmers"],
   ["trade","CA-16","Grain exports","Where does Canadian grain go?","Monthly shipments reported by the Canadian Grain Commission, summed across reporting facilities and grades. Wheat and amber durum are separate. Corrections can be negative. These figures cover the Commission’s reporting system only.","grain_exports","Weekly terminal exports"],
+  ["retail","CA-15","Retail prices","What does the same item cost?","These are average prices in Canadian dollars. Stores, varieties and brands differ. Use the grocery CPI for inflation. Whitehorse and Yellowknife represent cities only.","provincial_prices","Grocery inflation by province"],
 ];
 const period = (t: string) => t.length === 4 ? t : monthYear(t + "-01");
 const link = (view: string, item?: string, date?: string, place?: string) => {

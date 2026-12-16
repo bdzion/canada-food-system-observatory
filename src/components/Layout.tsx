@@ -4,9 +4,11 @@ import { dateTime } from "../lib/format";
 import { href } from "../lib/router";
 import type { Manifest, Source } from "../lib/types";
 
-const NAV: [string, string, string][] = [
-  ["/", "Overview", ""], ["/system", "The system", "system"], ["/indicators", "The indicators", "indicators"],
-  ["/threats", "The threats", "threats"], ["/timelines", "Possible timelines", "timelines"],
+/* Path, label, section key, step number. The four steps keep their numbers so the
+   menu reads in the same order as the pages: 1 system, 2 indicators, 3 threats, 4 timelines. */
+const NAV: [string, string, string, string?][] = [
+  ["/", "Overview", ""], ["/system", "The system", "system", "1"], ["/indicators", "The indicators", "indicators", "2"],
+  ["/threats", "The threats", "threats", "3"], ["/timelines", "Possible timelines", "timelines", "4"],
   ["/compare", "Compare places", "compare"], ["/briefs", "This week", "briefs"], ["/about", "About the data", "about"],
 ];
 
@@ -20,7 +22,7 @@ export function Header({ section }: { section: string }) {
     <header className="top" onKeyDown={e => { if (e.key === "Escape") { setOpen(false); document.getElementById("menu-btn")?.focus(); } }}>
       <div className="wrap topbar">
         <a className="brand" href="#/" onClick={() => setOpen(false)}>
-          <img src={import.meta.env.BASE_URL + "grain.svg"} width="41" height="46" alt="" />
+          <img src={import.meta.env.BASE_URL + "logo.png"} width="56" height="56" alt="" />
           <div><b>Canada Food System Observatory</b>
             <span>Arrell Food Institute · University of Guelph</span></div>
         </a>
@@ -32,8 +34,8 @@ export function Header({ section }: { section: string }) {
       </div>
       <div className="navband">
         <nav id="nav" className={"wrap nav" + (open ? " expanded" : "")} aria-label="Main">
-          {NAV.map(([p, l, k]) => <a key={p} href={href(p)} aria-current={section === k ? "page" : undefined}
-            onClick={() => setOpen(false)}>{l}</a>)}
+          {NAV.map(([p, l, k, n]) => <a key={p} href={href(p)} aria-current={section === k ? "page" : undefined}
+            onClick={() => setOpen(false)}>{n && <span className="num" aria-hidden="true">{n}</span>}{n && <span className="sr">Step {n}: </span>}{l}</a>)}
         </nav>
       </div>
     </header>
@@ -52,7 +54,7 @@ export function Footer() {
         </div>
         <div>
           <p><b>The site</b><br />
-            {NAV.map(([p, l]) => <span key={p}><a href={href(p)}>{l}</a><br /></span>)}</p>
+            {NAV.map(([p, l, , n]) => <span key={p}><a href={href(p)}>{n ? n + ". " : ""}{l}</a><br /></span>)}</p>
         </div>
         <div>
           <p><b>Get the data</b><br />

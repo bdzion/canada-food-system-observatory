@@ -8,6 +8,11 @@ import IndicatorChart, { toCSV } from "../components/IndicatorChart";
 import { Age, Spark, Trend } from "../components/Spark";
 import { Crumb, StepFoot, StepHead } from "../components/Steps";
 import { INDIC, NODES, CHECKED } from "../legacy/core.js";
+import { NODE_ORDER } from "../content/plain";
+
+/* Weak points listed along the food chain: farm inputs first, then farms, transport,
+   processing, stores, and the two links abroad. */
+const byChain = (rows: any[]) => [...rows].sort((a, b) => NODE_ORDER.indexOf(a.node) - NODE_ORDER.indexOf(b.node));
 import { load, useData } from "../lib/data";
 import { dateTime, longDate } from "../lib/format";
 import { href } from "../lib/router";
@@ -48,12 +53,12 @@ export function ExposurePage() {
         {asTable ? (
           <div className="tablewrap"><table className="data wtable">
             <thead><tr><th>Link in the chain</th><th>Fact</th><th>Our rating</th><th>How fixable</th><th>Source</th></tr></thead>
-            <tbody>{(INDIC as any[]).map((i) => (
+            <tbody>{byChain(INDIC as any[]).map((i) => (
               <tr key={i.id}><td>{(NODES as any[]).find((n) => n.id === i.node)?.name}</td>
                 <td><b>{i.num}</b> {i.title}<div className="small muted">{i.text}</div></td>
                 <td>{i.level === "High" ? "High exposure" : "Raised exposure"}</td><td>{i.fix}</td><td><a href={i.url}>{i.src}</a></td></tr>))}</tbody>
           </table></div>
-        ) : (NODES as any[]).map((n) => {
+        ) : NODE_ORDER.map((id) => (NODES as any[]).find((n) => n.id === id)).filter(Boolean).map((n) => {
           const items = (INDIC as any[]).filter((i) => i.node === n.id);
           if (!items.length) return null;
           return (

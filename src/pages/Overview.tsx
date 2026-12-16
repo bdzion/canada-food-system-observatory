@@ -3,12 +3,14 @@ import { useData } from "../lib/data";
 import { longDate, monthYear } from "../lib/format";
 import type { Indicator, Situation } from "../lib/types";
 
+/* Chips run along the food chain (inputs, farms, storage, transport, households).
+   The wages-and-groceries question stays the default view. */
 const topics = [
-  ["food_affordability", "Grocery prices", "Are wages keeping up with grocery prices?", "National averages can hide the pressure on households with low or fixed incomes.", "Compare retail prices", "retail"],
   ["diesel", "Fuel costs", "How much does diesel cost?", "The average covers five cities. It gives a sense of pressure on transport costs. Farm contracts can differ.", "See prices farmers receive", "farm"],
   ["prairie_drought", "Drought", "How much of the Prairies is in drought?", "The figures cover land south of 54°N. Crop losses depend on the timing of dry weather and the crops in the ground.", "Compare field crops", "crops"],
   ["grain_stocks", "Grain stocks", "How much grain is in storage?", "The weekly count covers licensed facilities. Farmers also hold grain on their farms.", "Explore field crops", "crops"],
   ["rail_freight", "Rail freight", "How much grain moves by rail?", "Rail volumes reflect demand as well as capacity. A drop alone cannot tell us whether a route is blocked.", "Explore grain destinations", "trade"],
+  ["food_affordability", "Grocery prices", "Are wages keeping up with grocery prices?", "National averages can hide the pressure on households with low or fixed incomes.", "Compare retail prices", "retail"],
   ["food_insecurity", "Food insecurity", "Who struggles to afford food?", "The survey covers the ten provinces. It measures household experience over the previous year and takes time to publish.", "Explore retail prices", "retail"],
 ];
 type Series = {
@@ -85,7 +87,7 @@ const tracks = [
 ];
 
 export default function Overview({topic}: {topic: string | null}) {
-  const current = topics.find(t => t[0] === topic) || topics[0];
+  const current = topics.find(t => t[0] === topic) || topics.find(t => t[0] === "food_affordability")!;
   const {data, error} = useData<{indicators: Indicator[]}>("indicators.json");
   const {data: sit} = useData<Situation>("situation.json");
   const indicator = data?.indicators.find(i => i.id === current[0]);

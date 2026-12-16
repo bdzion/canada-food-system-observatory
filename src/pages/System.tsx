@@ -15,7 +15,7 @@ const RANK: Record<string, number> = { High: 3, Raised: 2, Watch: 1 };
 
 export default function System({ node }: { node?: string }) {
   const { data } = useData<{ indicators: Indicator[] }>("indicators.json");
-  const [sel, setSel] = useState(node && (NODES as any[]).some((n) => n.id === node) ? node : "transport");
+  const [sel, setSel] = useState(node && (NODES as any[]).some((n) => n.id === node) ? node : "inputs");
   const nodes = NODES as any[];
   const byNode = (id: string) => ({
     weak: (INDIC as any[]).filter((i) => i.node === id),
