@@ -1,6 +1,6 @@
 """One module per official source. Each exposes run(previous=None) -> extract dict."""
 from . import (boc, cdm, cgc, comtrade, foodmfg, gcnews, gdacs, geomet, grainstocks, infohort, nws,
-               portwatch, recalls, statcan, statcan_more, usdm, worldbank)
+               portwatch, recalls, regions, statcan, statcan_more, usdm, worldbank)
 
 # Source ID -> (module, minimum hours between refreshes). Annual trade data
 # does not need checking several times a day.
@@ -25,4 +25,5 @@ CONNECTORS = {
     # checking them more than once a day.
     "CA-11": (grainstocks, 24),
     "CA-12": (foodmfg, 12),
+    **{sid: (regions.Table(sid), 24) for sid in regions.SOURCES},
 }

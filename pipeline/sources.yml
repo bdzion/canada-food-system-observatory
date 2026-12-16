@@ -262,3 +262,59 @@ sources:
     stale_after_days: 1
     browser_live: false
     status: validated_connector
+
+  - id: CA-13
+    provider: Statistics Canada
+    dataset: Farm Product Price Index by province and commodity (32-10-0098)
+    documentation_url: https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3210009801
+    endpoint: https://www150.statcan.gc.ca/n1/tbl/csv/32100098-eng.zip
+    access_type: csv_download
+    licence: Statistics Canada Open Licence
+    licence_url: https://www.statcan.gc.ca/en/reference/licence
+    evidence_class: observation
+    expected_frequency: monthly
+    stale_after_days: 115
+    browser_live: false
+    status: validated_connector
+
+  - id: CA-14
+    provider: Statistics Canada
+    dataset: Principal field crops by province (32-10-0359)
+    documentation_url: https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3210035901
+    endpoint: https://www150.statcan.gc.ca/n1/tbl/csv/32100359-eng.zip
+    access_type: csv_download
+    licence: Statistics Canada Open Licence
+    licence_url: https://www.statcan.gc.ca/en/reference/licence
+    evidence_class: observation
+    expected_frequency: annual
+    stale_after_days: 480
+    browser_live: false
+    status: validated_connector
+
+  - id: CA-15
+    provider: Statistics Canada
+    dataset: Average retail prices by product and location (18-10-0245)
+    documentation_url: https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810024501
+    endpoint: https://www150.statcan.gc.ca/n1/tbl/csv/18100245-eng.zip
+    access_type: csv_download
+    licence: Statistics Canada Open Licence
+    licence_url: https://www.statcan.gc.ca/en/reference/licence
+    evidence_class: observation
+    expected_frequency: monthly
+    stale_after_days: 90
+    browser_live: false
+    status: validated_connector
+
+  - id: CA-16
+    provider: Canadian Grain Commission
+    dataset: Monthly exports of Canadian grain by destination and grain
+    documentation_url: https://www.grainscanada.gc.ca/en/grain-research/statistics/index.html
+    endpoint: https://www.grainscanada.gc.ca/en/grain-research/statistics/exports-grain-licensed-facilities/csv/exports.csv
+    access_type: csv_download
+    licence: Open Government Licence – Canada
+    licence_url: https://open.canada.ca/en/open-government-licence-canada
+    evidence_class: observation
+    expected_frequency: monthly
+    stale_after_days: 110
+    browser_live: false
+    status: validated_connector

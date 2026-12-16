@@ -14,30 +14,30 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r pipeline/requirements.txt
-      - name: Review official table dimensions and units
+      - name: Rebuild a private copy of the public release
         run: |
+          git clone -q --depth 1 --branch data "https://github.com/${{ github.repository }}.git" data-branch
+          cd pipeline
+          python -m cfso.run --data ../data-branch/data --only CA-13,CA-14,CA-15,CA-16
+          cd ..
+          cp -r data-branch/data public/data
+          rm -rf public/data/extracts data-branch
           python - <<'PY'
-          import csv, io, zipfile, httpx, collections
-          for pid in ('32100098', '32100359', '18100245', 'exports'):
-              try:
-                  url = f'https://www150.statcan.gc.ca/n1/tbl/csv/{pid}-eng.zip' if pid != 'exports' else 'https://www.grainscanada.gc.ca/en/grain-research/statistics/exports-grain-licensed-facilities/csv/exports.csv'
-                  f = httpx.get(url, follow_redirects=True, timeout=65).raise_for_status()
-                  print('TABLE', pid, len(f.content))
-                  input_ = io.BytesIO(f.content)
-                  if pid != 'exports':
-                      z = zipfile.ZipFile(input_)
-                      input_ = z.open(f'{pid}.csv')
-                  rows = csv.DictReader(io.TextIOWrapper(input_, encoding='utf-8-sig',errors='replace'))
-                  print('FIELDS', rows.fieldnames)
-                  dims = {k:set() for k in rows.fieldnames if k not in ('DGUID','VALUE','COORDINATE','VECTOR','Elevator','Destination','Grade','Ktonnes')}
-                  last = None
-                  for r in rows:
-                      if r.get('REF_DATE',r.get('Year','2026'))<'2023': continue
-                      if last is None: print('FIRST', r)
-                      for k in dims:
-                          if len(dims[k])<150: dims[k].add(r[k])
-                      last = r
-                  for k,l in dims.items(): print('COL',k,sorted(l)[:105])
-                  print('LAST',last)
-              except Exception as e: print('FAIL', e)
+          import json, pathlib
+          base = pathlib.Path("public/data")
+          for source in json.loads((base/"sources.json").read_text()):
+              if source["id"] not in ("CA-13","CA-14","CA-15","CA-16"): continue
+              print("SOURCE", source["id"], source["health"], source.get("error"))
+              file = base/"comparisons"/(source["id"] + ".json")
+              if file.exists():
+                  data = json.loads(file.read_text())
+                  g = data["groups"][0]
+                  t = max(g["periods"])
+                  print("COVERAGE",len(data["groups"]),g["label"],t,len(g["periods"][t]),list(g["periods"][t].items())[:3])
+                  print("SERIES",[(r["label"],max(r["periods"])) for r in data["groups"]])
           PY
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci && npm test && npm run build

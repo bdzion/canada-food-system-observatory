@@ -18,7 +18,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from . import SCHEMA_VERSION
-from .connectors import CONNECTORS
+from .connectors import CONNECTORS, regions
 from .core import (SourceError, config, iso, load_yaml, read_json, registry, sanitize, utc_now,
                    write_json)
 from .exposure import link_events
@@ -464,6 +464,9 @@ def run(data_dir: Path, only: set[str] | None = None) -> dict:
 
     common = {"schema_version": SCHEMA_VERSION, "release_id": release_id, "generated_at": iso(now)}
     write_json(new / "indicators.json", {**common, "indicators": inds})
+    for sid in regions.SOURCES:
+        if sid in extracts:
+            write_json(new / "comparisons" / f"{sid}.json", {**common, **extracts[sid]})
     write_json(new / "events.json", {**common, "items": events["items"]})
     write_json(new / "weather-alerts.geojson", events["weather_geo"])
     write_json(new / "exposure.json", exposure)
@@ -488,8 +491,8 @@ def run(data_dir: Path, only: set[str] | None = None) -> dict:
     for p in sorted(new.rglob("*")):
         if p.is_file() and p.name != "manifest.json" and "extracts" not in p.parts:
             rel = p.relative_to(new).as_posix()
-            if rel.startswith(("archive/", "briefs/", "series/")) and rel not in ("archive/index.json", "briefs/index.json"):
-                continue  # large or historical; checked by their own index files
+            if rel.startswith(("archive/", "briefs/")) and rel not in ("archive/index.json", "briefs/index.json"):
+                continue  # immutable historical entries are outside the current release
             files[rel] = {"sha256": sha256(p), "bytes": p.stat().st_size}
     manifest = {
         **common,
