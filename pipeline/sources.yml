@@ -307,9 +307,9 @@ sources:
 
   - id: CA-16
     provider: Canadian Grain Commission
-    dataset: Monthly exports of Canadian grain by destination and grain
-    documentation_url: https://www.grainscanada.gc.ca/en/grain-research/statistics/index.html
-    endpoint: https://www.grainscanada.gc.ca/en/grain-research/statistics/exports-grain-licensed-facilities/csv/exports.csv
+    dataset: Monthly exports of Canadian grain by destination and grain type
+    documentation_url: https://www.canada.ca/en/grain-commission/services/statistics/exports-grain-licensed-facilities.html
+    endpoint: https://www.canada.ca/content/dam/cgc-ccg/documents/statistiques-statistics/exports-grain-licensed-facilities/exports-grain-licensed-facilities.csv
     access_type: csv_download
     licence: Open Government Licence – Canada
     licence_url: https://open.canada.ca/en/open-government-licence-canada

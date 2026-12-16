@@ -34,7 +34,7 @@ DIM = {"CA-13": "Commodity groups", "CA-14": "Type of crop", "CA-15": "Products"
 
 def required(rows, names):
     if not set(names).issubset(rows.fieldnames or ()):
-        raise SourceError(f"unexpected columns, expected {names}")
+        raise SourceError(f"unexpected columns {rows.fieldnames}, expected {names}")
 
 
 def pack(sid, groups, stamp, previous):
