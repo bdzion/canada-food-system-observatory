@@ -28,7 +28,7 @@ export default function App() {
   useEffect(() => {
     window.scrollTo(0, 0);
     document.getElementById("main")?.focus({ preventScroll: true });
-  }, [path.join("/")]);
+  }, [path.join("/"), sec === "timelines" ? query.toString() : ""]);
   if (sec === "lab") {
     const to = !sub ? "/threats/tests" : sub === "year" ? "/timelines/bad-year" : sub === "game" ? "/timelines/game" : sub === "register" ? "/threats/all" : `/threats/${sub}`;
     location.replace("#" + to); return null;
@@ -51,7 +51,7 @@ export default function App() {
         : <TestPage key={sub} k={sub} />;
       break;
     case "timelines":
-      page = !sub ? <TimelinesPage /> : sub === "bad-year" ? <BadYear key={query.toString()} story={query.get("story") || undefined} /> : sub === "game" ? <Game /> : <p>Page not found.</p>;
+      page = !sub ? <TimelinesPage /> : sub === "bad-year" ? <BadYear key={query.toString()} story={query.get("story") || undefined} /> : sub === "game" ? <Game key={query.toString()} query={query} /> : <p>Page not found.</p>;
       break;
     case "briefs": page = sub ? <BriefDetail id={sub} /> : <BriefList key={query.get("day") || ""} day={query.get("day") || undefined} />; break;
     case "about": page = <About />; break;

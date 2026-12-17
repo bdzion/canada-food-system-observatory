@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+import { MODELLED, STORIES } from "../src/legacy/core.js";
+import { integrated } from "../src/legacy/integrated.js";
+import { calculate, delay, readExercise, testLink, yearLink, type Exercise } from "../src/lib/decisions";
+
+const read = (url:string) => readExercise(new URLSearchParams(url.split("?").pop()));
+describe("Make the call", () => {
+  const games = [...STORIES.map(s => "story="+s.id), ...MODELLED.map(k => "case="+k)];
+  for (const query of games) it(query+" keeps the same cost basis as the annual calculator", () => {
+    const x = read(query) as Exercise;
+    for(const plan of [true,false]) for (const call of ["none","ready","late"] as const) {
+      const output = calculate({...x,plan},call);
+      const benchmark = integrated(x,call==="none"?null:call==="ready"?0:"react",plan,x.state);
+      expect(output.total).toBeCloseTo(benchmark.combined,6);
+      expect(output.loss).toBeCloseTo(benchmark.loss,6);
+      expect(output.cost).toBeCloseTo(benchmark.cost,6);
+      expect(output.per.every(r=>r.outcome && !r.outcome.includes("NaN"))).toBe(true);
+    }
+  });
+  it("changes only the intended decision, with an explicit shared delay", () => {
+    const x = read(yearLink(["rail","drought"],12,4,false))!;
+    const mixed = calculate(x,{rail:{choice:"watch",day:0},drought:{choice:"none",day:0}});
+    expect(mixed.per[0].actual).toBe(4);
+    expect(mixed.per[1]).toEqual(calculate(x,"none").per[1]);
+    expect(mixed.total).not.toEqual(calculate(x,"late").total);
+    expect(delay({...x,plan:true})).toBe(0);
+  });
+  it("preserves the slider inputs and accepts only known cases and values", () => {
+    for(const k of MODELLED){
+      const x=read("case="+k)!;
+      expect(read(testLink(k,x.state[k]))!.state[k]).toEqual(x.state[k]);
+    }
+    const x=read(testLink("rail",{a:6,dur:33,eff:60}))!;
+    expect(x.state.rail).toEqual({a:6,dur:33,eff:60});
+    expect(calculate(x,{rail:{choice:"custom",day:6}}).per[0].actual).toBe(6);
+    expect(read("case=__proto__")).toBeNull();
+    expect(read("set=")).toBeNull();
+    expect(read("case=rail&test=1&eff=56&dur=-1&penalty=222")!.state.rail).toEqual(read("case=rail")!.state.rail);
+    expect(read("set=rail,drought,rail")!.set).toEqual(["rail","drought"]);
+  });
+});

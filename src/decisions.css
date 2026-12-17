@@ -1,0 +1,62 @@
+/* Step 4. The same reading order holds when the panes stack. */
+.decision-links,.call-steps,.cost-key {display:flex;align-items:center;flex-wrap:wrap;gap:12px 22px}
+.decision-links {margin:20px 0;font-size:.95rem;font-weight:600}
+.story-line,.method-note,.solo-choices a,.call-outcome,.cost-line {border-top:1px solid var(--line)}
+.story-line {padding:22px 0 18px}
+.story-line h2,.decision-picker h2,.call-brief h2,.result-lead h2 {margin:6px 0 12px}
+.story-line>p,.decision-picker>p,.result-lead p {max-width:77ch}
+.story-line .method-note {border:none;padding:0}
+.method-note {padding:18px 0}
+.method-note>p {max-width:86ch}
+.story-choices,.solo-choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0 32px}
+.story-choices a {color:var(--ink);background:white;border:1px solid var(--line);border-left:4px solid var(--cedar);padding:22px;text-decoration:none}
+.story-choices a:hover,.solo-choices a:hover,.timing-option:hover {background:var(--mist)}
+.story-choices strong {font-family:"Source Serif 4",Georgia,serif;display:block;font-size:1.38rem;font-weight:600;line-height:1.2;margin:6px 0}
+.story-choices a>span:last-child,.timing-option small,.cost-line small {display:block;font-size:.88rem;color:var(--muted)}
+.solo-choices {gap:0 28px}
+.solo-choices a {display:flex;justify-content:space-between;gap:10px;padding:14px 2px;font-weight:600}
+.call-stage {scroll-margin-top:100px}
+.call-stage:focus {outline:none}
+.call-steps {gap:8px;margin:10px 0 18px}
+.call-steps button {font:inherit;font-size:.86rem;color:var(--accent);background:white;border:1px solid var(--line);padding:8px 12px;border-radius:3px;text-align:left}
+.call-steps button[aria-current] {background:var(--accent);color:white}
+.call-steps button:disabled {background:transparent;opacity:1;color:var(--muted);cursor:default}
+.decision-grid {display:grid;grid-template-columns:minmax(0, .92fr) minmax(0,1.08fr);align-items:start;gap:clamp(22px,4vw,56px)}
+.call-brief,.result-lead {background:var(--mist);border-left:4px solid var(--cedar);padding:clamp(18px,3.3vw,36px)}
+.call-brief h2,.result-lead h2 {max-width:38ch;font-size:clamp(1.5rem,3vw,2.15rem);line-height:1.14}
+.call-brief p {margin:12px 0}
+.call-brief p:nth-child(3) {margin:20px 0 -10px}
+.call-brief details {margin-top:24px;font-size:.93rem}
+.choose-timing {padding:0;min-width:0;border:none;margin:0}
+.choose-timing legend {font-size:1.12rem;font-weight:700;margin-bottom:12px}
+.timing-option {border:1px solid #b7cac2;border-radius:5px;background:white;margin:0 0 8px}
+.timing-option.chosen {background:var(--mist);border-color:var(--cedar);box-shadow:inset 0 0 0 1px var(--cedar)}
+.timing-option label {display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;padding:12px 14px;cursor:pointer}
+.timing-option input,.plan-test input {accent-color:var(--cedar)}
+.timing-option input[type=radio] {height:18px;width:18px;margin:0}
+.timing-option input[type=range] {display:block;width:calc(100% - 36px);margin:0 18px 14px}
+.timing-option strong {font-size:.95rem;color:var(--act-ink)}
+.commit {width:100%;margin-top:7px}
+.commit:disabled {cursor:default;background:#dbe4de;color:#40524c;opacity:1}
+.cost-key {justify-content:flex-end;color:var(--muted);font-size:.87rem;margin:24px 0 12px}
+.cost-key span::before {content:"";display:inline-block;width:14px;height:12px;background:var(--cedar);margin-right:7px}
+.cost-key span+span::before {background:var(--rust)}
+.cost-line,.call-outcome {display:grid;grid-template-columns:1.7fr 5fr 1fr;gap:20px;align-items:center;padding:16px 0}
+.cost-line strong {text-align:right}
+.cost-track {display:flex;background:#e6ece8;height:17px;margin-bottom:5px}
+.cost-track i {background:var(--cedar)}
+.cost-track i+i {background:var(--rust);border-left:1px solid white}
+.plan-test {display:block;background:var(--mist);padding:14px;margin:12px 0 28px;cursor:pointer}
+.call-outcome {grid-template-columns:1.25fr 1fr auto}
+.call-outcome p {margin:2px 0;font-size:.94rem}
+.call-outcome .sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.play-year {margin-bottom:1em}
+@media (max-width:760px) {
+  .decision-grid,.solo-choices,.story-choices,.call-outcome {grid-template-columns:minmax(0,1fr)}
+  .cost-line {grid-template-columns:1fr auto;gap:6px}
+  .cost-line>div {grid-row:2;grid-column:1 / -1}
+  .call-outcome {gap:12px}
+  .timing-option label {gap:9px;padding:11px}
+  .decision-links {gap:12px 16px}
+  .call-steps button {font-size:.8rem;padding:6px 9px}
+}

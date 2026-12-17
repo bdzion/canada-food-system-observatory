@@ -1,141 +1,143 @@
-// The rail-closure decision game from the Canada Food System Stress Test.
-// Model (gSim, costs, debrief) is the migrated legacy code; only the screens are new.
+import { useEffect, useRef, useState } from "react";
 import { StepFoot, StepHead } from "../components/Steps";
-import { useState } from "react";
-import { Evidence } from "../components/Badges";
-import LineChart, { Legend } from "../components/LineChart";
-import { href } from "../lib/router";
-import { GPLANS0, GPATHS, GWORST, GCOMP, GNONE, GCAT, GCOST_SRC, gOpts5, gSim, gDebrief, gMetrics, gPlanName, fmtCM } from "../legacy/core.js";
+import { TEST_TITLE } from "../content/plain";
+import { SCEN, MODELLED, STORIES } from "../legacy/core.js";
+import { calculate, cad, dateLabel, dayParam, delay, difference, names, params, readExercise, signs,
+  type Call, type Calls, type Exercise, type Option } from "../lib/decisions";
+import RailDrill from "./RailDrill";
 
-const STEPS = ["The situation", "Day 0: your plan", "Day 5: the news", "Day 35: the result"];
-const CAT_COL: Record<string, string> = { resp: "var(--act)", delay: "var(--ready)", tail: "var(--watch)", refused: "var(--off)", feed: "var(--alert)" };
+const briefs: Record<string, [string,string,string]> = {
+  drought: ["Prairie livestock producers", "Book feed from other regions and arrange freight.", "Rain may still restore pasture. A later order could leave too little time for deliveries."],
+  rail: ["Freight coordinators", "Reserve trucks and alternate port space for food, feed and fertilizer.", "A quick settlement could leave bookings unused. After a long closure, full elevators stop accepting grain."],
+  phosphate: ["Farm input buyers", "Order replacement phosphate and reserve transport before seeding.", "A replacement shipment takes about 55 days. Paying a premium helps only if supplies arrive in time."],
+  export: ["Producer groups and exporters", "Find alternate buyers and secure temporary storage.", "The duty may be withdrawn. Once storage fills, growers may have to sell at a discount."],
+  "avian-flu": ["Poultry sector coordinators", "Release contingency funds and coordinate support for affected producers.", "Committing staff has a cost. Waiting can leave more farms needing support. Official animal health requirements always apply."],
+  workforce: ["Meat processors", "Fund worker protections and stagger shifts across plants.", "Extended cover costs money. Once too many workers are away, an entire shift can be lost."],
+  cyber: ["Grocery distribution managers", "Arrange backup ordering and share deliveries across distributors.", "Service may return quickly. Stores have little time before fresh food runs out."],
+};
 
-function CostBars({ rows }: { rows: [string, any][] }) {
-  const max = Math.max(...rows.map(([, m]) => m.c.total), 1);
-  return (
-    <div>
-      {rows.map(([lab, m]) => (
-        <div key={lab} style={{ margin: "8px 0" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: ".9rem" }}><b>{lab}</b><span>{fmtCM(m.c.total)}</span></div>
-          <div style={{ display: "flex", height: 18, gap: 2 }} role="img" aria-label={`${lab}: total ${fmtCM(m.c.total)}; ${GCAT.map(([k, n]: string[]) => n.toLowerCase() + " " + fmtCM(m.c[k])).join(", ")}`}>
-            {GCAT.map(([k, n]: string[]) => m.c[k] > 0.05 ? <i key={k} title={`${n}: ${fmtCM(m.c[k])}`} style={{ width: `${(100 * m.c[k]) / max}%`, background: CAT_COL[k], borderRadius: 3 }} /> : null)}
-          </div>
-        </div>
-      ))}
-      <Legend items={GCAT.map(([k, n]: string[]) => ({ label: n, color: CAT_COL[k], box: true }))} />
-    </div>
-  );
+function Picker({invalid}: {invalid:boolean}) {
+  return <div className="decision-picker">
+    {invalid && <p role="alert" className="flag">This selection is unavailable. Choose a timeline or a single threat below.</p>}
+    <div className="linehead"><h2>Choose a timeline</h2><a href="#/timelines/bad-year">Build your own year →</a></div>
+    <p>Make one decision per threat. At the end, compare your choices with acting early, waiting or doing nothing.</p>
+    <div className="story-choices">{STORIES.map(s => <a key={s.id} href={"#/timelines/game?story="+s.id}>
+      <span className="kicker">{s.on.length} decisions</span><strong>{s.title} <span aria-hidden="true">↗</span></strong>
+      <span>{s.on.map((k:string) => SCEN[k].tab).join(" · ")}</span>
+    </a>)}</div>
+    <h2>Try one threat</h2>
+    <div className="solo-choices">{MODELLED.map(k => <a key={k} href={"#/timelines/game?case="+k}>{TEST_TITLE[k]} <span aria-hidden="true">→</span></a>)}</div>
+    <p className="context"><a href="#/timelines/game?case=rail-detail">Run the detailed rail exercise →</a> Choose a freight plan with 72 hours’ notice, review it on day 5 and see day 35.</p>
+  </div>;
 }
 
-export default function Game() {
-  const [step, setStep] = useState(0);
-  const [p0, setP0] = useState("");
-  const [p5, setP5] = useState("");
-  const plan = { p0, p5: p5 || "keep" };
-  const stepper = <ol className="chips" aria-label="Progress" style={{ listStyle: "none", padding: 0 }}>{STEPS.map((s, i) => <li key={s} className="chip" aria-current={i === step ? "step" : undefined} style={i === step ? { background: "var(--accent)", color: "var(--bg)" } : i < step ? { opacity: 0.7 } : {}}>{i + 1}. {s}</li>)}</ol>;
-  return (
-    <>
-      <StepHead id="4.3" />
-      <h2 style={{ marginTop: 0 }}>A Prairie grain rail line may close in 72 hours</h2>
-      <p className="small muted">About three minutes.</p>
-      {stepper}
-      {step === 0 && (
-        <section className="panel">
-          <p style={{ fontSize: "1.1rem" }}>Day 0. An operator warns that the main rail line from the Prairies to the Port of Vancouver may close in 72 hours. It is October, peak export season.</p>
-          <div className="grid3">
-            <div><h3>Your role</h3><p>You advise a joint coordination table of governments, railways, shippers and grain companies. You recommend a plan; the members decide whether to approve it.</p></div>
-            <div><h3>Your objective</h3><p>Keep the total cost as low as possible: what the response spends plus losses from late exports, farm deliveries turned away and feed and food shortfalls (15 kt a day of priority demand).</p></div>
-            <div><h3>What is uncertain</h3><p>Whether the closure happens, how long it lasts, and how much trucking operators can confirm.</p></div>
-          </div>
-          <p className="small"><Evidence cls="scenario_output" /> The volumes (kt means thousand tonnes), delays, capacities and costs in Canadian dollars are assumptions chosen to show how the choices play out. The cost rates are based on published figures, listed at the end. One published fact: about 94% of Canada's grain exports move by rail.</p>
-          <button className="btn" onClick={() => setStep(1)}>Choose a plan</button>
-        </section>
-      )}
-      {step === 1 && (
-        <section className="panel">
-          <h2>What would you commit today?</h2>
-          <fieldset style={{ border: 0, padding: 0 }}><legend className="sr">Day 0 plan</legend>
-            {Object.entries(GPLANS0).map(([k, o]: [string, any]) => {
-              const lo = gSim({ p0: k, p5: "keep" }, "resolved").c.resp, hi = gSim({ p0: k, p5: "keep" }, GWORST).c.resp;
-              return (
-                <label key={k} className="card" style={{ cursor: "pointer", boxShadow: p0 === k ? "0 0 0 2px var(--act)" : undefined }}>
-                  <input type="radio" name="p0" value={k} checked={p0 === k} onChange={() => setP0(k)} /> <b>{o.name}</b>
-                  <ul className="small" style={{ margin: "6px 0" }}>{o.facts.map((f: string) => <li key={f}>{f}</li>)}</ul>
-                  <p className="small">{lo === hi ? `Costs ${fmtCM(lo)}` : `Costs ${fmtCM(lo)} if talks succeed; up to ${fmtCM(hi)} if the closure runs past Day 35`}</p>
-                  <p className="small"><span style={{ color: "var(--good)" }}>+ {o.up}</span><br /><span style={{ color: "var(--alert)" }}>− {o.risk}</span></p>
-                </label>);
-            })}
-          </fieldset>
-          <button className="btn ghost" onClick={() => setStep(0)}>Back</button> <button className="btn" disabled={!p0} onClick={() => setStep(2)}>Commit and advance to Day 5</button>
-        </section>
-      )}
-      {step === 2 && (() => {
-        const sim5 = gSim({ p0, p5: "keep" }, "long");
-        return (
-          <section className="panel">
-            <h2>Day 5: the news</h2>
-            <div className="tiles">
-              <div className="tile act"><span className="l">Spent so far</span><span className="n">{fmtCM(sim5.cumResp[5])}</span></div>
-              <div className="tile none"><span className="l">Losses so far</span><span className="n">{fmtCM(sim5.cumLoss[5])}</span></div>
-              <div className="tile"><span className="l">Storage room left</span><span className="n">{Math.round(sim5.head[5])} kt</span></div>
-              <div className="tile react"><span className="l">Rail closure</span><span className="n">Day 3</span><span className="s">began as warned</span></div>
-            </div>
-            <div className="grid2">
-              <div><h3>What has happened</h3><ul>{sim5.ev.filter(([d]: [number]) => d <= 5).map(([d, t]: [number, string], i: number) => <li key={i}><b>Day {d}</b> {t}</li>)}</ul></div>
-              <div><h3>New information</h3><p>{GPATHS.long.info}</p></div>
-            </div>
-            <h3>What do you do now?</h3>
-            {gOpts5(p0, "long").map((o: any) => (
-              <label key={o.id} className="card" style={{ cursor: "pointer", boxShadow: p5 === o.id ? "0 0 0 2px var(--act)" : undefined }}>
-                <input type="radio" name="p5" checked={p5 === o.id} onChange={() => setP5(o.id)} /> <b>{o.name}</b> <span className="small muted">· {o.cost}</span>
-                <p className="small">{o.desc}</p>
-              </label>))}
-            <button className="btn ghost" onClick={() => setStep(1)}>Back</button> <button className="btn" disabled={!p5} onClick={() => setStep(3)}>See Day 35</button>
-          </section>
-        );
-      })()}
-      {step === 3 && (() => {
-        const D = gDebrief(plan);
-        const xs = Array.from({ length: D.L.stock.length }, (_, i) => i);
-        return (
-          <>
-            <section className="panel">
-              <div className="eyebrow">Your plan: {gPlanName(plan)}</div>
-              <h2>{D.verdict}</h2>
-              {D.out.map((t: string, i: number) => <p key={i} dangerouslySetInnerHTML={{ __html: t }} />)}
-            </section>
-            <div className="grid2">
-              <section className="panel">
-                <h3>Where the money went, if the line stays closed</h3>
-                <CostBars rows={[["Your plan", D.L], ["Waiting until damage is visible", D.C], ["Doing nothing", D.N]]} />
-              </section>
-              <section className="panel">
-                <h3>Freight moving each day</h3>
-                <Legend items={[{ label: "Your plan", color: "var(--act)" }, { label: "Waiting until damage is visible", color: "var(--late)", dash: true }]} />
-                <LineChart aria="Freight dispatched per day, your plan compared with waiting to react" xDomain={[0, xs.length - 1]}
-                  xTicks={[0, 5, 10, 15, 20, 25, 30, 35].map((v) => ({ v, label: "Day " + v }))} xFmt={(d) => "Day " + d} yFmt={(v) => Math.round(v) + " kt"}
-                  series={[{ id: "c", label: "Waiting", color: "var(--late)", dash: "6 4", data: xs.map((x) => ({ x, y: D.C.disp[x] })) },
-                    { id: "l", label: "Your plan", color: "var(--act)", width: 2.5, data: xs.map((x) => ({ x, y: D.L.disp[x] })) }]} />
-              </section>
-            </div>
-            <section className="panel">
-              <h3>Your plan in numbers</h3>
-              <div className="tablewrap"><table className="data"><tbody>{gMetrics(D.L).map(([a, b, c]: string[]) => <tr key={a}><th>{a}</th><td className="num">{b}</td><td className="small muted">{c}</td></tr>)}</tbody></table></div>
-              <h3 style={{ marginTop: 16 }}>Your plan, if events had gone differently</h3>
-              <div className="tablewrap"><table className="data"><thead><tr><th>What happened</th><th className="num">Your plan</th><th className="num">Waiting until damage is visible</th></tr></thead>
-                <tbody>{Object.entries(GPATHS).map(([k, P]: [string, any]) => <tr key={k}><td>{P.name}</td><td className="num">{fmtCM(gSim(plan, k).c.total)}</td><td className="num">{fmtCM(gSim(GCOMP, k).c.total)}</td></tr>)}
-                  <tr><td>Doing nothing at all (line stays closed)</td><td className="num" colSpan={2}>{fmtCM(gSim(GNONE, "long").c.total)}</td></tr></tbody></table></div>
-              <p><button className="btn" onClick={() => { setStep(1); setP0(""); setP5(""); }}>Play again</button> <a className="btn ghost" href={href("/threats/rail")}>Try the rail what-if test</a></p>
-            </section>
-            <section className="panel">
-              <h3>The cost figures used, and their sources</h3>
-              <div className="tablewrap"><table className="data"><thead><tr><th>Item</th><th>Rate</th><th>Basis</th></tr></thead>
-                <tbody>{GCOST_SRC.map(([a, b, c]: string[]) => <tr key={a}><td>{a}</td><td>{b}</td><td className="small" dangerouslySetInnerHTML={{ __html: c }} /></tr>)}</tbody></table></div>
-            </section>
-          </>
-        );
-      })()}
-      <StepFoot id="4.3" />
-    </>
-  );
+function Decision({x,k,previous,commit}: {x:Exercise; k:string; previous?:Call; commit:(c:Call)=>void}) {
+  const p = x.state[k], range = dayParam(k);
+  const [choice,setChoice] = useState<Option | undefined>(previous?.choice);
+  const [day,setDay] = useState(previous?.day ?? p.a);
+  const [role,action,tension] = briefs[k];
+  const sig = signs(k,p);
+  const idx = {watch:0, ready:1, late:2};
+  return <div className="decision-grid">
+    <section className="call-brief">
+      <span className="kicker">{role}</span>
+      <h2>{TEST_TITLE[k]}</h2>
+      <p><b>Proposed action</b></p><p>{action}</p>
+      <p>{tension}</p>
+      <details open={x.fromTest || undefined}><summary>{x.fromTest ? "Your what-if settings" : "Model assumptions"}</summary>
+        {params(k).filter(a => a.id !== "a").map(a => <p key={a.id}>{a.label} · <b>{a.fmt(p[a.id])}</b></p>)}
+        <a href={"#/threats/"+k}>Adjust this test →</a>
+      </details>
+    </section>
+    <fieldset className="choose-timing">
+      <legend>When would you commit?</legend>
+      {(["watch","ready","late","custom","none"] as const).map(v => {
+        const signal = v === "custom" || v === "none" ? null : sig[idx[v]];
+        const date = signal ? dateLabel(k, Math.max(0, signal[1])) : v === "custom" ? dateLabel(k, day) : "";
+        return <div className={"timing-option"+(choice===v ? " chosen" : "")} key={v}>
+          <label><input type="radio" name="timing" value={v} checked={choice===v} onChange={()=>setChoice(v)}/>
+            <span><b>{v==="custom" ? (x.fromTest ? "Use your test date" : "Set a date") : names[v]}</b>
+              {signal ? <small>{signal[2]}</small> : v==="none" ? <small>Keep funds in reserve for this threat</small> : null}</span>
+            {date && <strong>{date}</strong>}
+          </label>
+          {v==="custom" && choice===v && <input type="range" aria-label="Planned start day" aria-valuetext={date} min={range.min} max={range.max} step={range.step} value={day} onChange={e=>setDay(+e.target.value)}/>}
+        </div>;
+      })}
+      {x.set.length>1 && <p className="small">The model adds {delay(x)} days to each response{x.plan ? " under your joint plan" : " because agencies are stretched"}.</p>}
+      <button className="primary commit" disabled={!choice} onClick={()=>choice && commit({choice,day})}>
+        {x.set.indexOf(k)===x.set.length-1 ? "See the outcome" : "Commit and continue"} →</button>
+    </fieldset>
+  </div>;
+}
+
+function Debrief({x,calls,edit}: {x:Exercise; calls:Calls; edit:(i:number)=>void}) {
+  const [other,setOther] = useState(false);
+  const sim = other ? {...x,plan:!x.plan} : x;
+  const mine = calculate(sim,calls), late = calculate(sim,"late");
+  const rows = [["Your decisions",mine],["At ‘Get ready’",calculate(sim,"ready")],["At ‘Act now’",late],["No response",calculate(sim,"none")]] as const;
+  const max = Math.max(1,...rows.map(([,v]) => v.total));
+  return <div className="debrief">
+    <div className="result-lead" aria-live="polite">
+      <div className="kicker">Simulated costs · millions of Canadian dollars</div>
+      <h2>Your decisions cost {difference(late.total-mine.total)} {Math.abs(mine.total-late.total)<1e-6 ? "as" : "than"} waiting for ‘Act now’.</h2>
+      <p>Losses were {cad(mine.loss)} and the response cost {cad(mine.cost)}. With the later start, losses were {cad(late.loss)} and the response cost {cad(late.cost)}.</p>
+    </div>
+    <div className="cost-key"><span>Remaining losses</span><span>Response spending</span></div>
+    {rows.map(([label,v]) => <div className="cost-line" key={label}>
+      <b>{label}</b><div><div className="cost-track" aria-hidden="true">
+        <i style={{width:100*v.loss/max+"%"}}/><i style={{width:100*v.cost/max+"%"}}/>
+      </div><small>{cad(v.loss)} losses + {cad(v.cost)} response</small></div><strong>{cad(v.total)}</strong>
+    </div>)}
+    {x.set.length>1 && <label className="plan-test"><input type="checkbox" checked={other} onChange={e=>setOther(e.target.checked)}/> Recalculate all four strategies {x.plan ? "without" : "with"} a joint plan. This changes the extra delay from {delay(x)} to {delay({...x,plan:!x.plan})} days.</label>}
+    <h2>What changed?</h2>
+    {mine.per.map((r,i)=><div key={r.k} className="call-outcome">
+      <div><b>{SCEN[r.k].tab}</b><p>{names[r.choice]}{Number.isFinite(r.start) && <> · {dateLabel(r.k,r.start)}{r.actual!==r.start && " → starts "+dateLabel(r.k,r.actual)}</>}</p>
+        <p>{r.outcome}</p>{r.lateStart && <p className="flag">The delayed response starts after this test ends. The model still counts committed costs.</p>}</div>
+      <div><b>{cad(r.total)}</b><p>Waiting costs {cad(late.per[i].total)}</p><p>{late.per[i].outcome}</p></div>
+      <button className="chip" onClick={()=>edit(i)}>Change call<span className="sr-only"> for {SCEN[r.k].tab}</span></button>
+    </div>)}
+    <p className="context">This exercise assumes the selected shocks occur. A warning can also pass without damage. Funds committed in advance could then have served another purpose. The model cannot tell us how often that happens.</p>
+    <div className="decision-links"><a href="#/timelines/validation">How often did warnings hold up? →</a><a href="#/timelines/evidence">Did earlier action help in practice? →</a></div>
+  </div>;
+}
+
+function Play({exercise:x}: {exercise:Exercise}) {
+  const [calls,setCalls] = useState<Calls>({});
+  const [i,move] = useState(0);
+  const done = i===x.set.length, k=x.set[i];
+  const panel = useRef<HTMLDivElement>(null);
+  const moved = useRef(false);
+  useEffect(()=>{ if (moved.current) {
+    panel.current?.focus({preventScroll:true});
+    panel.current?.scrollIntoView({block:"start"});
+  } },[i]);
+  const go = (next:number) => {moved.current=true; move(next);};
+  const revisit=Object.keys(calls).length===x.set.length;
+  return <>
+    <div className="linehead"><span className="kicker">Simulation · {x.title}</span><a href="#/timelines/game">Change scenario</a></div>
+    <div className="call-stage" ref={panel} tabIndex={-1} role="group" aria-label={done ? "Your results" : "Decision "+(i+1)+" of "+x.set.length}>
+      <div className="call-steps">{x.set.map((v,n)=>
+        <button key={v} disabled={!calls[v] && n!==i} aria-current={n===i ? "step" : undefined} onClick={()=>go(n)}>{n+1}. {SCEN[v].tab}{calls[v] && " · "+names[calls[v].choice]}</button>)}</div>
+      {done ? <Debrief x={x} calls={calls} edit={go}/> :
+        <Decision key={k} x={x} k={k} previous={calls[k]} commit={c=>{setCalls({...calls,[k]:c});go(revisit ? x.set.length : i+1);}}/>}
+      <div className="decision-links">
+        {i>0 && !done && <button className="chip" onClick={()=>go(i-1)}>← Previous decision</button>}
+        {done && <button className="primary replay" onClick={()=>{setCalls({});go(0);}}>Play again</button>}
+        {x.story && <a href={"#/timelines/bad-year?story="+x.story}>Change the year’s assumptions →</a>}
+        {x.set.length===1 && k==="rail" && <a href="#/timelines/game?case=rail-detail">Detailed rail exercise →</a>}
+      </div>
+      <details className="method-note"><summary>How the exercise works</summary>
+        <p>Each shock has its own clock. “Watch”, “Get ready” and “Act now” follow the dates in the individual tests if no one intervenes. You can also choose a different date. The dates are assumptions. No likelihood is assigned to a shock.</p>
+        {x.set.length>1 && <p>Each additional threat adds {x.kappa}% to losses and {x.penalty} days to response times. A joint plan removes the extra days. Its preparation cost is unknown and excluded. The model adds costs across threats, so some losses could be counted twice. Decisions do not change when the next threat arrives.</p>}
+        <p>All strategies use the same severity and response assumptions. Values are rounded. Review the equations and assumptions in the individual tests.</p>
+        <div className="decision-links">{x.set.map(v=><a key={v} href={"#/threats/"+v}>{SCEN[v].tab}</a>)}</div>
+      </details>
+    </div>
+  </>;
+}
+
+export default function Game({query}: {query:URLSearchParams}) {
+  if(query.get("case")==="rail-detail") return <RailDrill/>;
+  const x = readExercise(query);
+  return <><StepHead id="4.3"/>{x ? <Play exercise={x}/> : <Picker invalid={["story","set","case"].some(k=>query.has(k))}/>}<StepFoot id="4.3"/></>;
 }

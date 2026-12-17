@@ -90,7 +90,8 @@ with sync_playwright() as pw:
             page.wait_for_function("document.querySelectorAll('.ranked button')[1]?.getAttribute('aria-pressed') === 'true'")
             check("compare " + str(n))
             if n == 0: accessibility("compare")
-            if n:
+            # Crop, farm and trade series have year-on-year comparisons. Retail is a cross-section.
+            if n < 3:
                 page.locator(".prior > summary").click()
                 page.locator(".prior .history-svg").wait_for()
                 check("prior " + str(n))

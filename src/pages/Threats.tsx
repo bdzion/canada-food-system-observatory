@@ -11,6 +11,7 @@ import { liveWeather, type LiveAlerts } from "../lib/live";
 import { GROUP_PLAIN, ORIGIN_PLAIN, TEST_LIVE, TEST_TITLE } from "../content/plain";
 import { SCEN, MODELLED, MODEL_CARDS, CATS, REG, SIG, fmtM, fmtDay, CHECKED } from "../legacy/core.js";
 import { useData } from "../lib/data";
+import { testLink } from "../lib/decisions";
 import { href } from "../lib/router";
 import type { Chain, EventItem, Indicator, Transmission } from "../lib/types";
 import { getGuess, saveGuess } from "../lib/visit";
@@ -282,6 +283,7 @@ export function TestPage({ k }: { k: string }) {
       <div className="eyebrow">What-if test · simulated outcomes</div>
       <h1>What if {TEST_TITLE[k].replace(/^./, (c) => c.toLowerCase())}?</h1>
       <p className="lede">{mc.q}</p>
+      <p><a className="primary play-test" href={testLink(k,st)}>Make the call for this threat →</a></p>
       <div className="pathrow">
         <div><b>What happens</b>{what}</div><div><b>Weak point</b>{weak}</div><div><b>What softens the blow</b>{absorbs}</div><div><b>Who is hurt</b>{feels}</div>
       </div>
@@ -298,7 +300,7 @@ export function TestPage({ k }: { k: string }) {
         guess !== "skipped" && isDefault && (() => {
           const g = GUESSES.find(([l]) => l === guess);
           const hit = g && truth >= g[1] && truth < g[2];
-          return <div className="notice info"><b>{hit ? "Good guess." : "Not quite."}</b> You guessed {guess.toLowerCase()}. In this test, starting at “get ready” ({dayFmt(r.readyDay)}) costs {fmtM(r.early.total)}, against {fmtM(r.react.total)} for waiting until “act now”: <b>{Math.round(truth)}% less</b>. Now change the settings and see when that stops being true.</div>;
+          return <div className="notice info"><b>{hit ? "Good guess." : "Not quite."}</b> You guessed {guess.toLowerCase()}. In this test, starting at “get ready” ({dayFmt(r.readyDay)}) costs {fmtM(r.early.total)}, against {fmtM(r.react.total)} for waiting until “act now”: <b>{Math.round(Math.abs(truth))}% {truth < 0 ? "more" : "less"}</b>. Now change the settings and see when that stops being true.</div>;
         })()
       )}
 
@@ -319,6 +321,7 @@ export function TestPage({ k }: { k: string }) {
               <div className="chips">
                 {(s.questions || []).map(([q, fn]: [string, any]) => <button key={q} className="chip" style={{ textAlign: "left" }} onClick={() => setSt({ ...st, ...fn(r.sig) })}>…{q}</button>)}
                 <button className="chip" onClick={() => setSt(init())}>Back to the starting settings</button>
+              <p><a className="primary play-settings" href={testLink(k,st)}>Make the call with these settings →</a></p>
               </div>
             </div>
           </aside>

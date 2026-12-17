@@ -9,7 +9,7 @@ export const STEPS = [
   { n: 3, path: "/threats", title: "The threats", q: "What could go wrong, and is anything happening now?",
     blurb: "What is happening now, how a shock spreads, what acting early could save, and every threat we track." },
   { n: 4, path: "/timelines", title: "Possible timelines", q: "How could a bad year unfold, and when is there still time to act?",
-    blurb: "Month-by-month stories of threats arriving together, what a bad year could cost, and a decision to make yourself." },
+    blurb: "Choose a scenario, decide when to act and check the evidence behind the warnings." },
 ];
 
 /* The reading order of the whole site: ten short pages, numbered by step.
@@ -25,7 +25,7 @@ export const TOUR: TourPage[] = [
   { id: "3.4", step: 3, path: "/threats/all", title: "All the threats we track", q: "What else could go wrong, and how worried should we be?" },
   { id: "4.1", step: 4, path: "/timelines", title: "Four possible timelines", q: "How could several threats arrive in the same year?" },
   { id: "4.2", step: 4, path: "/timelines/bad-year", title: "What a bad year could cost", q: "What does it cost to act early, late, or not at all?" },
-  { id: "4.3", step: 4, path: "/timelines/game", title: "Make the call", q: "With 72 hours' warning, what would you commit?" },
+  { id: "4.3", step: 4, path: "/timelines/game", title: "Make the call", q: "What would you commit, and when?" },
 ];
 export const tourPage = (id: string) => TOUR.find((t) => t.id === id)!;
 
