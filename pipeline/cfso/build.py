@@ -50,7 +50,7 @@ def refresh_sources(old_dir: Path, only: set[str] | None = None) -> tuple[dict, 
             last = datetime.fromisoformat(st["last_success_at"].replace("Z", "+00:00"))
             due = now - last >= timedelta(hours=min_hours)
         # One-time migration for the longer history. Respect offline and partial builds.
-        if sid in ("CA-08", "CA-16") and not st.get("history_v1"):
+        if sid in ("CA-04", "CA-08", "CA-16") and not st.get("history_v1"):
             due = True
         if only is not None and sid not in only:
             due = False
@@ -62,7 +62,7 @@ def refresh_sources(old_dir: Path, only: set[str] | None = None) -> tuple[dict, 
                 _check_extract(sid, ext)
                 extracts[sid] = ext
                 st.update(last_success_at=iso(now), error=None)
-                if sid in ("CA-08", "CA-16") and not ext.get("group_errors"):
+                if sid in ("CA-04", "CA-08", "CA-16") and not ext.get("group_errors"):
                     st["history_v1"] = True
             except Exception as e:  # keep the last good extract; record why
                 st["error"] = sanitize(f"{type(e).__name__}: {e}")

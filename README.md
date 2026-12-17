@@ -10,7 +10,7 @@ Developed at the Arrell Food Institute (AFI), University of Guelph, as the evide
 
 ## What the site does
 
-Readers can start with a single question, go directly to a figure, or follow the ten-page sequence. Select a place, product and period to share a comparison by URL. The [design and data review](docs/canada-review.md) explains the choices and limitations.
+Readers can start with a single question, go directly to a figure, or follow the guided sequence. Select a place, product and period to share a comparison by URL. The [design and data review](docs/canada-review.md) explains the choices and limitations.
 
 | Page | Question it answers |
 |---|---|
@@ -25,7 +25,9 @@ Readers can start with a single question, go directly to a figure, or follow the
 | **3.4 All the threats we track** | The 18-threat register with the research team's ratings. |
 | **4.1 Four possible timelines** | Month-by-month stories of threats arriving together. |
 | **4.2 What a bad year could cost** | A calculator for several threats in one year. |
-| **4.3 Make the call** | A three-minute decision game. |
+| **4.3 Make the call** | Decide when to respond to one threat, each event in a storyline, or a custom year. Explore changes in timing and replay the detailed Prairie rail exercise. |
+| **4.4 Historical validation** | Which past warnings were followed by the selected Canadian outcome? Compare level and pace rules, inspect dates and export the matched records. |
+| **4.5 Benefits of early action** | What did Canadian programme records and randomised studies abroad actually measure? |
 | **This week** | The latest summary, questions to ask, the what-if of the week, what changed, gaps in the data, a look-back to any earlier day, and the weekly briefs (with an RSS feed). |
 | **About the data** | Every source and whether it is working, how each figure is worked out, the labels used, the limits, and a corrections log. |
 
@@ -83,6 +85,8 @@ Eligible national indicators have level and pace checks. Some allow only one or 
 - **The pace check** — is it moving faster than it usually moves at this time of year? Growth over the last quarter and the last year is standardised against the same periods in earlier years, following the method behind UN SDG indicator 2.c.1, the FAO [Indicator of Food Price Anomalies](https://unstats.un.org/sdgs/metadata/files/Metadata-02-0C-01.pdf), with its published weight and thresholds.
 
 The level check alone cannot do the job. If nothing has changed, a reading has a one-in-three chance of being the highest or lowest of six comparable values by luck, and a one-in-two chance with the three-year minimum. Measured over this site's own stored history it fired on 44% of all periods, and on *every* testable quarter of the farm input price index, which climbs year after year. So a reading is called out only when both checks agree, or when only one of them is meaningful for that figure and it fires. Which checks apply to which figure, and why, is set in [`pipeline/config.yml`](pipeline/config.yml) under `screening.frames`.
+
+The [decision and evaluation methods](docs/decisions-and-validation.md) describe how we match historical warnings with later Canadian observations, handle repeated outcomes and compare earlier and later assistance.
 
 ### Chains of knock-on effects
 

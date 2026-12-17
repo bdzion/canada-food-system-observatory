@@ -228,6 +228,7 @@ export function IndicatorDetail({ id, product }: { id: string; product?: string 
   if (!i) return <p>We could not find that indicator. <a href={href("/indicators/latest")}>See all indicators</a>.</p>;
   const srcs = (sources || []).filter((s) => i.source_ids?.includes(s.id));
   const tables = srcs.map(s => ({...s, ...s.tables?.[id]}));
+  const validation:Record<string,string>={world_prices:"food",store_prices:"food",world_fertilizer:"inputs",farm_inputs:"inputs",rail_freight:"rail",grain_exports:"rail"};
   const related: Record<string, [string,string]> = {
     farm_inputs:["farm","Prices farmers receive"], diesel:["farm","Farm prices by commodity"],
     grain_stocks:["crops","Harvests by province"], farm_grain_stocks:["crops","Harvests by province"],
@@ -251,7 +252,10 @@ export function IndicatorDetail({ id, product }: { id: string; product?: string 
       <p className="lede">{i.question}</p>
 
       {i.headline.late && <p className="flag">{i.headline.late_note}</p>}
-      {related[id] && <p><a href={"#/compare?view="+related[id][0]}>{related[id][1]} →</a></p>}
+      <div className="decision-links">
+        {related[id] && <a href={"#/compare?view="+related[id][0]}>{related[id][1]} →</a>}
+        {validation[id] && <a href={"#/timelines/validation?signal="+validation[id]}>How well did the related warning work? →</a>}
+      </div>
 
       <section className="panel">
         <h2>{i.headline.period_label || "Latest observation"}</h2>

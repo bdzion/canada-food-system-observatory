@@ -75,7 +75,8 @@ def replay(key, indicator, signal, outcome, horizon, sources, today):
         prior = comparison(outcome, shift(t, -12), annual_refs)
         rows.append({
             "at": at[:7], "target": t[:7], "reading": value, "low": min(ref), "high": max(ref),
-            "score": pace["score"], "basis": pace["basis"],
+            "score": screening.combined_pace(pace["components"], pace["thresholds"]["gamma"]),
+            "basis": pace["basis"],
             "level": verdict["level_fired"] and state["direction"] == ("below" if down else "above"),
             "pace": verdict["pace_fired"] and pace["band"] == ("well_below" if down else "well_above"),
             "observed": outcome[t], "reference": base, "change": round(change, 8),

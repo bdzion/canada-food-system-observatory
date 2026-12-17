@@ -143,6 +143,13 @@ def _nearest_key(values: dict[str, float], target: date, per_year: int) -> str |
     return best
 
 
+def combined_pace(parts: dict, gamma: float) -> float:
+    """Return the pre-display score used for threshold comparisons."""
+    if parts["quarter"] and parts["year"]:
+        return gamma * parts["quarter"]["z"] + (1 - gamma) * parts["year"]["z"]
+    return (parts["quarter"] or parts["year"])["z"]
+
+
 def pace_state(points: list[dict], freq: str) -> dict:
     """Standardised growth for the latest reading. See the module docstring.
 
@@ -177,12 +184,8 @@ def pace_state(points: list[dict], freq: str) -> dict:
         return {"state": "insufficient_data", "observation_end": t,
                 "reason": "not enough comparable past years to judge the pace"}
     gamma = cfg["gamma"]
-    if len(used) == 2:
-        score = gamma * parts["quarter"]["z"] + (1 - gamma) * parts["year"]["z"]
-        basis = "both"
-    else:
-        score = parts[used[0]]["z"]
-        basis = used[0]
+    score = combined_pace(parts, gamma)
+    basis = "both" if len(used) == 2 else used[0]
     mag = abs(score)
     if mag >= cfg["high"]:
         band = "well_above" if score > 0 else "well_below"

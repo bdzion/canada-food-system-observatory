@@ -193,8 +193,11 @@ with sync_playwright() as pw:
         page.locator(".validation-result").wait_for()
         for n in range(3):
             page.locator(".validation .chips button").nth(n).click()
+            page.wait_for_function("n => document.querySelectorAll('.validation .chips button')[n]?.getAttribute('aria-pressed')==='true'",arg=n)
             page.locator(".calendar button").first.click()
             page.locator(".validation-fields select").first.select_option("pace")
+            page.locator(".validation-fields select").nth(3).select_option("1.5")
+            page.get_by_text("You are testing an alternative pace threshold.",exact=False).wait_for()
             page.locator(".validation-fields select").nth(1).select_option(index=0)
             page.locator(".validation-fields select").nth(2).select_option("recent")
             page.locator(".validation .method-note summary").first.click()

@@ -30,7 +30,9 @@ function Test({pair,release,sources}:{pair:Pair;release:Release;sources:Source[]
   const [rule,changeRule] = useState<Rule>("both");
   const [windowKey,setWindow] = useState("all");
   const [at,setAt] = useState("");
-  const rows=pair.rows.filter(r=>windowKey==="all" || (windowKey==="recent" ? r.at>="2023-01" : r.at<"2023-01"));
+  const [threshold,setThreshold] = useState(release.high);
+  const rows=pair.rows.filter(r=>windowKey==="all" || (windowKey==="recent" ? r.at>="2023-01" : r.at<"2023-01"))
+    .map(r=>threshold===release.high ? r : {...r, pace:(pair.down ? -r.score : r.score)>=threshold});
   const result=evaluate(rows,rule,cut,pair.down), {tested,n,hit,miss,quiet,falseAlarm,events,warnings}=result;
   const active=tested.find(r=>r.at===at) || tested[n-1];
   const starts=onsets(pair,rows,rule,cut);
@@ -38,8 +40,8 @@ function Test({pair,release,sources}:{pair:Pair;release:Release;sources:Source[]
   const byTarget=new Map(tested.map(r=>[r.target,r]));
   const common=rows.filter(r=>r.prior!==null);
   const exportRows=()=>csvDownload("canada-"+pair.key+"-"+rule+"-"+cut+"-"+release.release_id,[
-    ["Release","Method","Signal sources and outcome sources","Series","Signal month","Reading","Prior minimum","Prior maximum","Pace score","Pace basis","Level fired","Pace fired","Rule","Warning","Outcome","Outcome period start","Outcome units","Value","Reference","Change percent","Prior year change percent","Direction","Cutoff percent","Event","Classification"],
-    ...tested.map(r=>[release.release_id,release.method,pair.sources.join(" / "),t.signal,r.at,r.reading,r.low,r.high,r.score,r.basis,r.level,r.pace,rule,r.signal,t.out,r.target,t.unit,r.observed,r.reference,r.change,r.prior,pair.down?"fall":"rise",cut,r.event,outcomes[r.grade]])
+    ["Release","Method","Signal sources and outcome sources","Series","Signal month","Reading","Prior minimum","Prior maximum","Pace score","Pace threshold magnitude","Pace basis","Level fired","Pace fired","Rule","Warning","Outcome","Outcome period start","Outcome units","Value","Reference","Change percent","Prior year change percent","Direction","Cutoff percent","Event","Classification"],
+    ...tested.map(r=>[release.release_id,release.method,pair.sources.join(" / "),t.signal,r.at,r.reading,r.low,r.high,r.score,threshold,r.basis,r.level,r.pace,rule,r.signal,t.out,r.target,t.unit,r.observed,r.reference,r.change,r.prior,pair.down?"fall":"rise",cut,r.event,outcomes[r.grade]])
   ]);
   const srcs=pair.sources.map(id=>sources.find(s=>s.id===id));
   const health=srcs.map(s=>s?.id==="CA-08" ? s.tables?.[quarterly?"farm_inputs":"rail_freight"]?.health ?? s.health : s?.health);
@@ -51,7 +53,11 @@ function Test({pair,release,sources}:{pair:Pair;release:Release;sources:Source[]
       <label>Signal dates<select value={windowKey} onChange={e=>setWindow(e.target.value)}>
         <option value="all">Full history</option><option value="recent">From 2023</option><option value="early">Through 2022</option>
       </select></label>
+      <label>Pace threshold<select disabled={rule==="level"} value={threshold} onChange={e=>setThreshold(+e.target.value)}>
+        {Array.from(new Set([0.5,release.high,1.5,2])).sort((a,b)=>a-b).map(v=><option key={v} value={v}>{pair.down?"≤ −":"≥ +"}{v.toFixed(1)}{v===release.high?" · site rule":""}</option>)}
+      </select></label>
     </div>
+    {threshold!==release.high && rule!=="level" && <p className="flag">You are testing an alternative pace threshold. The live Observatory still uses {release.high.toFixed(1)} in magnitude.</p>}
     <p className="context">A warning looks for {pair.down?"unusually low rail volumes":"unusually high world prices"}. A later outcome counts when {t.definition} {cut}% compared with {t.base}.</p>
     {health.some(h=>h && h!=="ok") && <p className="flag">One or more source tables are delayed or unavailable. Only matched records from the last available data are shown.</p>}
     {n===0 ? <p className="flag" role="status">No complete comparisons for these dates. Try the full history or check the sources below.</p> : <>
@@ -106,8 +112,8 @@ function Test({pair,release,sources}:{pair:Pair;release:Release;sources:Source[]
     </>}
     <details className="method-note">
       <summary>How we reconstructed the warnings</summary>
-      <p>For every eligible date, the calculation uses only earlier and current signal readings. The level check asks whether the value is {pair.down?"below the lowest":"above the highest"} for that month in the previous {release.years} years. The pace check looks for a seasonal growth score {pair.down?"at or below −":"at or above +"}{release.high}. We use the same underlying checks as the Observatory and require the direction shown here.</p>
-      <p>The score combines standardised changes over three months ({Math.round(release.weight*100)}%) and one year ({Math.round(100*(1-release.weight))}%). If only one comparison is available it carries the full weight. The rule uses the unrounded score. Both checks must be assessable for a period to be included in any comparison.</p>
+      <p>For every eligible date, the calculation uses only earlier and current signal readings. The level check asks whether the value is {pair.down?"below the lowest":"above the highest"} for that month in the previous {release.years} years. The pace check looks for a seasonal growth score {pair.down?"at or below −":"at or above +"}{threshold.toFixed(1)}. We use the same underlying checks as the Observatory and require the direction shown here.</p>
+      <p>The score combines standardised changes over three months ({Math.round(release.weight*100)}%) and one year ({Math.round(100*(1-release.weight))}%). If only one comparison is available it carries the full weight. The rule uses the weighted score before rounding it for display. The level test uses the earlier range. The default requires both checks to agree. Both checks must be assessable for a period to be included in any comparison.</p>
       <p>The outcome comes from a separate series {pair.horizon} months after the signal date{quarterly?", measured from the start of each quarter":""}. The horizon and cutoffs are exploratory choices. They have not been optimised or tested on an independent future sample.</p>
       <p>Across the full history, {pair.omitted.baseline} potential pairs lacked signal history, {pair.omitted.target} lacked a complete comparison and {pair.omitted.pending} were still awaiting outcomes. Missing periods never count as negatives.</p>
       <p>{t.context} A single episode can span many periods. Neighbouring observations are dependent, and small counts can give unstable percentages.</p>
@@ -121,16 +127,16 @@ function Test({pair,release,sources}:{pair:Pair;release:Release;sources:Source[]
   </>;
 }
 
-export default function Validation() {
+export default function Validation({signal}:{signal:string|null}) {
   const {data,error}=useData<Release>("validation.json");
   const {data:sources}=useData<Source[]>("sources.json");
-  const [key,select]=useState("food");
+  const key=signal==="rail" || signal==="inputs" ? signal : "food";
   const pair=data?.cases.find(c=>c.key===key);
   return <><StepHead id="4.4"/>
     <p className="context">These are historical tests of individual indicators. We use revised data and match reference periods. Publication delays shorten the time available to act. The results cannot establish what a decision-maker knew on the day or validate the escalation stages in the seven scenarios.</p>
     {error || (data && (!pair || data.method!==1)) ? <p role="alert" className="flag">Historical comparisons are unavailable for this release. <a href="#/about">Review source status</a> or <button onClick={()=>location.reload()}>reload</button>.</p> :
      data && pair ? <div className="validation">
-      <div className="chips">{data.cases.map(c=><button key={c.key} className="chip" aria-pressed={key===c.key} onClick={()=>select(c.key)}>{tests[c.key].name}</button>)}</div>
+      <div className="chips">{data.cases.map(c=><button key={c.key} className="chip" aria-pressed={key===c.key} onClick={()=>{location.hash="/timelines/validation?signal="+c.key;}}>{tests[c.key].name}</button>)}</div>
       <Test key={key} pair={pair} release={data} sources={sources||[]}/>
       <p className="small muted">Recalculated on each data release · {dateTime(data.generated_at)} · {data.release_id}</p>
      </div> : <p role="status">Loading historical comparisons…</p>}

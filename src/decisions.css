@@ -64,7 +64,7 @@
 /* A calendar of outcomes beside the one selected signal / outcome pair. */
 .pair-path {display:flex;gap:6px 18px;flex-wrap:wrap;align-items:baseline;margin:24px 0 14px;font-size:1.08rem}
 .pair-path span {color:var(--muted);font-size:.94rem}
-.fields.validation-fields {grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:12px}
+.fields.validation-fields {grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:12px}
 .validation-result,.effect-plot {background:white;border:1px solid var(--line);padding:clamp(16px,2.4vw,30px);margin:24px 0 16px}
 .validation-result h2,.action-evidence h2 {max-width:46ch;margin:8px 0 18px;font-size:clamp(1.5rem,2.8vw,2rem);line-height:1.2}
 .metric-row,.delivery {display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
@@ -111,7 +111,7 @@
   .inspect-pairs {grid-template-columns:minmax(0,1fr)}
   .metric-row,.delivery {gap:12px}
   .fields.validation-fields {grid-template-columns:1fr 1fr}
-  .fields.validation-fields>label:first-child {grid-column:1/-1}
+  .fields.validation-fields>label:first-child {grid-column:auto}
 }
 @media (max-width:680px) {
   .estimate-row {grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:12px 0}

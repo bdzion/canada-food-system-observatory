@@ -51,3 +51,12 @@ def test_high_and_low_screens_remain_directional():
     low = replay("rail", "rail_freight", x, series(100), 4, [], NOW)["rows"][-1]
     assert hi["level"] and hi["pace"]
     assert not low["level"] and not low["pace"]
+
+
+def test_released_score_reproduces_each_directional_decision_before_display_rounding():
+    for key, ind in [("rail", "rail_freight"), ("food", "world_prices")]:
+        x = replay(key, ind, series(140), series(160), 4, [], NOW)
+        assert x["rows"]
+        for r in x["rows"]:
+            signed = -r["score"] if x["down"] else r["score"]
+            assert r["pace"] == (signed >= 1.0)
