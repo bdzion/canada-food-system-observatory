@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Manitoba, Livestock } from "../components/LivestockEvidence";
 import { StepFoot, StepHead } from "../components/Steps";
 import { csvDownload, rate } from "../lib/evaluation";
 
@@ -63,7 +64,10 @@ export default function ActionEvidence() {
   const niger=group==="Niger";
   return <><StepHead id="4.5"/>
     <div className="action-evidence">
-      <p className="context">A warning has value if someone can still act on it. Canadian programme records show how long support took to reach producers. Randomised studies abroad help answer what difference the timing made.</p>
+      <span className="kicker">Empirical assessment of anticipatory action</span>
+      <p className="context">A warning has value if someone can still act on it. Canadian records trace losses and delivery times. Studies abroad compare earlier and later assistance. Choose an example to inspect its evidence and limits.</p>
+      <div className="chips evidence-index">{["Canadian support","Manitoba drought","Cash transfers","Livestock protection","Testing this in Canada"].map((label,i)=>
+        <button className="chip" key={label} onClick={()=>{const heading=document.querySelectorAll<HTMLElement>(".action-evidence>section>h2")[i];heading.tabIndex=-1;heading.focus({preventScroll:true});heading.scrollIntoView({block:"start"});}}>{label}</button>)}</div>
       <section className="canadian-evidence">
         <span className="kicker">Canada · programme evaluation · 2015–16 to 2021–22</span>
         <h2>How quickly could producers count on disaster assistance?</h2>
@@ -74,7 +78,8 @@ export default function ActionEvidence() {
         <p>These are counts of initiatives. The recovery measure comes from participants’ own reports. Without comparable producers receiving earlier and later assistance, the evaluation cannot tell us how much earlier payments would have saved.</p>
         <a className="small" href={recovery}>Agriculture and Agri-Food Canada · Evaluation of AgriRecovery, sections on timeliness and recovery ↗</a>
       </section>
-      <section>
+      <Manitoba/>
+      <section className="trials">
         <span className="kicker">Evidence from randomised trials</span>
         <h2>When did earlier payments improve food consumption?</h2>
         <p>Researchers compared households receiving assistance at different times. Choose a study to see how the effect changed over the follow-up period.</p>
@@ -93,13 +98,14 @@ export default function ActionEvidence() {
         {niger ? <p>The Niger drought study compares the “early short” payment schedule with the usual lean-season schedule. It reports changes in the Food Consumption Score itself, which reflects dietary diversity and frequency. A score point cannot be compared directly with a percentage point in the flood study.</p> :
           <p>Villages were randomly assigned to equal-value transfers within each country. In Nepal in 2022, early payments began a few days after peak flooding. In Bangladesh in 2024 they came two days before the peak. The comparison groups received cash about six weeks and one month after the peaks, respectively.</p>}
         <div className="provenance"><a href={niger?droughtPaper:floodPaper}>{niger?"Pople et al. (2025) · World Bank Working Paper 11138, Table 2 ↗":"Christian et al. (2025) · Fast Action for Floods, Table A11 ↗"}</a>
-          <button className="primary" onClick={download}>Download both studies’ estimates ↓</button></div>
+          <button className="primary" onClick={download}>Download trial estimates ↓</button></div>
         <details className="method-note"><summary>How to interpret the estimates</summary>
           <p>These are selected working papers with explicit timing comparisons. The first flood survey preceded the later payment. The final follow-up came six months after that payment in Nepal and about six weeks after it in Bangladesh. The pooled results are the study’s inverse-variance weighted estimates.</p>
           <p>We reconstructed intervals as the estimate plus or minus 1.96 times the published standard error. Rounding can affect the limits. The intervals are pointwise and do not adjust for multiple comparisons. The download includes all reported regression sample sizes for the displayed estimates, including other study arms where applicable.</p>
           <p>The study tables are transcribed from the linked publications. They are reviewed separately from the automatic Canadian data updates. We have not re-estimated the studies using household records.</p>
         </details>
       </section>
+      <Livestock/>
       <section>
         <span className="kicker">Applying the evidence in Canada</span>
         <h2>Would booking feed earlier keep more cattle on farms?</h2>

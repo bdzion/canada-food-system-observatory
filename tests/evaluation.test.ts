@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { evaluate, onsets, rate, type Pair, type Row } from "../src/lib/evaluation";
+import { actionCost, evaluate, onsets, rate, type Pair, type Row } from "../src/lib/evaluation";
 
 const example = (target:string,change:number,level:boolean,pace:boolean,prior:number|null=null) =>
   ({target,change,prior,level,pace} as Row);
@@ -17,4 +17,10 @@ it("separates new episodes from repeated months, missing months and left-censore
   expect(onsets({rows,span:1} as Pair,rows.slice(1),"both",5)).toEqual({hits:1,n:1});
   const quarterly=[example("2020-10",0,false,false),example("2021-01",12,true,false)];
   expect(onsets({rows:quarterly,span:3} as Pair,quarterly,"pace",10)).toEqual({hits:0,n:1});
+});
+
+it("charges for all warnings and only missed preventable losses",()=>{
+  expect(actionCost(24,6,18,92,25)).toMatchObject({always:2300,never:2400,signal:2250,difference:50});
+  expect(actionCost(12,0,0,29,20)).toMatchObject({signal:1200,limit:null});
+  expect(actionCost(2,2,4,8,50)).toMatchObject({signal:200,limit:50,difference:0});
 });

@@ -191,6 +191,16 @@ with sync_playwright() as pw:
         if width in (1366,390): accessibility("timing")
         page.goto(BASE+"#/timelines/validation")
         page.locator(".validation-result").wait_for()
+        page.locator(".episode-note summary").click()
+        page.locator(".episode-note tbody button").first.click()
+        assert page.locator(".calendar button[aria-pressed=true]").count() == 1
+        page.locator(".tradeoff summary").click()
+        page.locator("#unit-cost").press("End")
+        assert page.locator("#unit-cost").input_value() == "100"
+        page.locator(".coverage-note summary").click()
+        assert page.locator(".coverage-entry").count() == 7
+        check("episode dates and costs")
+        if width in (1366,390): accessibility("warning comparison")
         for n in range(3):
             page.locator(".validation .chips button").nth(n).click()
             page.wait_for_function("n => document.querySelectorAll('.validation .chips button')[n]?.getAttribute('aria-pressed')==='true'",arg=n)
@@ -200,8 +210,8 @@ with sync_playwright() as pw:
             page.get_by_text("You are testing an alternative pace threshold.",exact=False).wait_for()
             page.locator(".validation-fields select").nth(1).select_option(index=0)
             page.locator(".validation-fields select").nth(2).select_option("recent")
-            page.locator(".validation .method-note summary").first.click()
-            assert page.locator(".validation tbody tr").count() == 5
+            page.get_by_text("Compare warning rules with the same period last year",exact=True).click()
+            assert page.locator(".validation [aria-label=\"Warning methods and results\"] tbody tr").count() == 5
             check("validation " + str(n))
             if n==0 and width in (1366,390): accessibility("validation")
             if width==1366:
@@ -210,12 +220,22 @@ with sync_playwright() as pw:
                 data = Path(down.value.path()).read_text(encoding="utf-8-sig")
                 assert "Classification" in data and manifest["release_id"] in data
         page.goto(BASE+"#/timelines/evidence")
-        page.locator(".effect-plot").wait_for()
-        assert "4.2" in page.locator(".effect-plot").inner_text()
+        page.locator(".trials .effect-plot").wait_for()
+        assert "4.2" in page.locator(".trials .effect-plot").inner_text()
         check("flood estimates")
         page.locator(".study-picker button").last.click()
-        assert "1.85" in page.locator(".effect-plot").inner_text()
+        assert "1.85" in page.locator(".trials .effect-plot").inner_text()
         check("drought estimates")
+        page.locator(".evidence-index .chip").nth(1).click()
+        assert page.locator(".inventory .unit-bar").count() == 7
+        page.locator(".livestock .chips button").last.click()
+        assert "11.8" in page.locator(".livestock .effect-plot").inner_text()
+        check("livestock estimates")
+        if width==1366:
+            for section, n_rows in [("drought-record",8),("trials",14),("livestock",10)]:
+                with page.expect_download() as down:
+                    page.locator("." + section + " .provenance button").click()
+                assert len(Path(down.value.path()).read_text(encoding="utf-8-sig").splitlines()) == n_rows
         if width in (1366,390): accessibility("studies")
         page.close()
     browser.close()

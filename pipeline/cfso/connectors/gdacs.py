@@ -42,7 +42,7 @@ def run() -> dict:
     # A search can stop at 100 records. If full, split the same window by
     # hazard type. Never combine a failed subquery with successful results.
     def query(kinds):
-        data = fetch_json(registry()[ID]["endpoint"], params={
+        data = fetch_json(registry()[ID]["endpoint"], attempts=2, timeout=30, params={
             "eventlist": ";".join(kinds),
             "alertlevel": ";".join(cfg["alert_levels"]).lower(),
             "fromdate": since,

@@ -176,3 +176,30 @@
   .timing-axis span:first-child::before {content:"Top of scale · "}
   .timing-axis span:last-child::before {content:"Base · "}
 }
+
+/* Historical decision support. A cost example always remains labelled. */
+#validation-top,.action-evidence h2,.calendar button {scroll-margin-block-start:92px}
+.evidence-index {margin:18px 0 24px}
+.coverage-note {margin:18px 0}
+.coverage-entry {display:grid;grid-template-columns:1fr 1.8fr;gap:22px;padding:18px 0;border-top:1px solid var(--line)}
+.coverage-entry p,.coverage-entry .decision-links {margin:5px 0}
+.coverage-entry strong {color:var(--cedar);font-size:.89rem}
+.tradeoff .ctrl {max-width:630px;margin:20px 0}
+.tradeoff .ctrl input {accent-color:var(--cedar)}
+.cost-illustration,.inventory {max-width:865px;padding:clamp(14px,2vw,26px);background:white;margin:18px 0;border:1px solid var(--line)}
+.unit-bar {display:grid;grid-template-columns:10.5em minmax(0,1fr) 4em;align-items:center;gap:15px;font-size:.93rem;margin:12px 0}
+.unit-bar>span:nth-child(2) {height:15px;background:#edf1ed}
+.unit-bar i {display:block;background:var(--cedar);height:100%}
+.unit-bar>strong {text-align:right}
+.inventory figcaption {font-weight:600;margin:0 0 14px}
+.inventory .unit-bar {grid-template-columns:3em minmax(0,1fr) 4em}
+.inventory .unit-bar:nth-last-child(-n+2) i {background:var(--rust)}
+.livestock .estimate-axis {background:var(--surface-2)}
+.livestock .chips {margin-block:14px}
+.action-evidence .provenance>a {max-width:72ch;flex:1 1 330px}
+@media(max-width:680px) {
+  .coverage-entry {grid-template-columns:minmax(0,1fr);gap:6px}
+  .cost-illustration .unit-bar {grid-template-columns:1fr auto;gap:6px}
+  .cost-illustration .unit-bar>span:nth-child(2) {grid-column:1 / -1;grid-row:2}
+  .inventory .unit-bar {gap:8px}
+}

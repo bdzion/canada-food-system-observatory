@@ -26,8 +26,8 @@ export const TOUR: TourPage[] = [
   { id: "4.1", step: 4, path: "/timelines", title: "Four possible timelines", q: "How could several threats arrive in the same year?" },
   { id: "4.2", step: 4, path: "/timelines/bad-year", title: "What a bad year could cost", q: "What does it cost to act early, late, or not at all?" },
   { id: "4.3", step: 4, path: "/timelines/game", title: "Make the call", q: "What would you commit, and when?" },
-  { id: "4.4", step: 4, path: "/timelines/validation", title: "Historical validation", q: "Did earlier warnings precede changes in Canadian prices or exports?" },
-  { id: "4.5", step: 4, path: "/timelines/evidence", title: "Benefits of early action", q: "What changed when people received help earlier, and how long did it last?" },
+  { id: "4.4", step: 4, path: "/timelines/validation", title: "Historical validation", q: "How well did warning thresholds anticipate changes in Canadian prices or exports?" },
+  { id: "4.5", step: 4, path: "/timelines/evidence", title: "Benefits of early action", q: "What changed when households and producers received help earlier?" },
 ];
 export const tourPage = (id: string) => TOUR.find((t) => t.id === id)!;
 

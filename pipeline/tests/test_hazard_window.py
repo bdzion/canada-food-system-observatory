@@ -9,7 +9,7 @@ def test_bounded_alert_search_and_response_limit(monkeypatch):
     monkeypatch.setattr(gdacs, "utc_now", lambda: datetime(2026, 12, 17, tzinfo=timezone.utc))
     calls = []
 
-    def fake(url, params):
+    def fake(url, params, **kw):
         calls.append(params)
         return {"features": [{}] * 100 if ";" in params["eventlist"] else []}
 

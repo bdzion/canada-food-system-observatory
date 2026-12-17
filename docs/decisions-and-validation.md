@@ -41,3 +41,13 @@ The figures use approximate pointwise 95% intervals from the published coefficie
 ## Regression checks
 
 The Python suite checks chronological isolation, future outcomes, missing comparators, directional thresholds and grain coverage. The TypeScript suite compares each scenario with the annual calculator under both plan settings, checks the original phosphate example and exercises classification denominators and episode starts. The evidence workflow builds against a copy of the public release and tests the pages, keyboard access and CSV downloads on a range of screen widths.
+
+## Further checks on timing
+
+The first-crossing table lists only transitions from an observed non-event to an event in the next month or quarter. Open a date to inspect its earlier reading. A row without a known previous period cannot confirm a new episode. Separate notes on all seven scenarios identify proxies, missing records and the scope of the tests.
+
+The conditional cost example treats each period as a separate decision. One period reaching the cutoff has 100 units of preventable loss. At action cost C the warning strategy costs C times all warnings plus 100 times all missed periods. Acting every period costs C times the number of matched periods. Never acting costs 100 times the number reaching the cutoff. Against never acting the break-even cost is 100 times precision, undefined without warnings. The selected costs are hypotheses, with no discounting, persistence or carry-over. This exercise estimates no actual dollar return.
+
+[Manitoba Agriculture](https://www.gov.mb.ca/agriculture/markets-and-statistics/economic-analysis/pubs/effects-of-the-2021-drought-on-livestock-production-in-manitoba.pdf) provides the 2016–2022 inventory in Table 1, 2020–2021 hay production change and AgriRecovery application count. The drought predates this site's regional series. These outcomes cannot identify losses avoided.
+
+[Gros et al. (2022), Table 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC9290448/) compares earlier and later help among assisted herders. The three matching specifications use self-reported dates. The site converts coefficients and standard errors to percentage points. Horse mortality and offspring survival have opposite desirable directions. The intervals are approximate and the study does not identify a Canadian treatment effect.

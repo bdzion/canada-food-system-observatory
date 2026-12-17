@@ -1,9 +1,10 @@
 import { useState } from "react";
+import { Coverage, Tradeoff } from "../components/WarningEvidence";
 import { StepFoot, StepHead } from "../components/Steps";
 import { useData } from "../lib/data";
 import { monthYear, dateTime } from "../lib/format";
 import type { Source } from "../lib/types";
-import { csvDownload, evaluate, marks, onsets, options, outcomes, rate, rules,
+import { csvDownload, evaluate, firstCrossings, marks, onsets, options, outcomes, rate, rules,
   type Grade, type Pair, type Release, type Rule } from "../lib/evaluation";
 
 const tests = {
@@ -36,12 +37,14 @@ function Test({pair,release,sources}:{pair:Pair;release:Release;sources:Source[]
   const result=evaluate(rows,rule,cut,pair.down), {tested,n,hit,miss,quiet,falseAlarm,events,warnings}=result;
   const active=tested.find(r=>r.at===at) || tested[n-1];
   const starts=onsets(pair,rows,rule,cut);
+  const episodes=firstCrossings(pair,rows,cut);
+  const cross=new Set(episodes.map(r=>r.target));
   const years=Array.from(new Set(tested.map(r=>r.target.slice(0,4))));
   const byTarget=new Map(tested.map(r=>[r.target,r]));
   const common=rows.filter(r=>r.prior!==null);
   const exportRows=()=>csvDownload("canada-"+pair.key+"-"+rule+"-"+cut+"-"+release.release_id,[
-    ["Release","Method","Signal sources and outcome sources","Series","Signal month","Reading","Prior minimum","Prior maximum","Pace score","Pace threshold magnitude","Pace basis","Level fired","Pace fired","Rule","Warning","Outcome","Outcome period start","Outcome units","Value","Reference","Change percent","Prior year change percent","Direction","Cutoff percent","Event","Classification"],
-    ...tested.map(r=>[release.release_id,release.method,pair.sources.join(" / "),t.signal,r.at,r.reading,r.low,r.high,r.score,threshold,r.basis,r.level,r.pace,rule,r.signal,t.out,r.target,t.unit,r.observed,r.reference,r.change,r.prior,pair.down?"fall":"rise",cut,r.event,outcomes[r.grade]])
+    ["Release","Method","Signal sources and outcome sources","Series","Signal month","Reading","Prior minimum","Prior maximum","Pace score","Pace threshold magnitude","Pace basis","Level fired","Pace fired","Rule","Warning","Outcome","Outcome period start","Outcome units","Value","Reference","Change percent","Prior year change percent","Direction","Cutoff percent","Event","Observed episode start","Classification"],
+    ...tested.map(r=>[release.release_id,release.method,pair.sources.join(" / "),t.signal,r.at,r.reading,r.low,r.high,r.score,threshold,r.basis,r.level,r.pace,rule,r.signal,t.out,r.target,t.unit,r.observed,r.reference,r.change,r.prior,pair.down?"fall":"rise",cut,r.event,cross.has(r.target),outcomes[r.grade]])
   ]);
   const srcs=pair.sources.map(id=>sources.find(s=>s.id===id));
   const health=srcs.map(s=>s?.id==="CA-08" ? s.tables?.[quarterly?"farm_inputs":"rail_freight"]?.health ?? s.health : s?.health);
@@ -71,6 +74,23 @@ function Test({pair,release,sources}:{pair:Pair;release:Release;sources:Source[]
         </div>
       </div>
       <p>Across all {n} periods, {rate(events,n)} met the cutoff. {starts.n ? <>Counting only the start of each episode, <b>{starts.hits} of {starts.n}</b> had an earlier warning.</> : <>No new episode could be identified.</>} A start requires a previous {quarterly?"quarter":"month"} on record below the cutoff.</p>
+      {episodes.length>0 && <details className="method-note episode-note">
+        <summary>Inspect the first {quarterly?"quarter":"month"} of each episode · {starts.hits} of {starts.n} flagged</summary>
+        <p>An episode begins when the outcome crosses the selected cutoff from below. A gap in the record cannot establish a new start. The warning month is the date of the observation. Public release may have come later.</p>
+        <div className="tablewrap" role="region" aria-label="First crossings and earlier signals" tabIndex={0}>
+          <table className="data">
+            <thead><tr><th>Outcome period</th><th>Change</th><th>Signal month</th><th>Level</th><th>Pace score</th><th>Result</th></tr></thead>
+            <tbody>{episodes.map(r=>{
+              const row=byTarget.get(r.target)!;
+              return <tr key={r.target}>
+                <th scope="row"><button className="chip" onClick={()=>{setAt(r.at);document.getElementById("period-"+r.target)?.focus();}}>{targetLabel(r.target,pair.span)}</button></th>
+                <td>{signed(r.change)}%</td><td>{month(r.at)}</td><td>{r.level?"Flag":"Clear"}</td><td>{signed(r.score)}</td>
+                <td><b>{outcomes[row.grade]}</b></td>
+              </tr>;
+            })}</tbody>
+          </table>
+        </div>
+      </details>}
       <section className="calendar-section">
         <h2>Which warnings held up?</h2>
         <p>Choose an outcome {quarterly?"quarter":"month"} to see what came before it. A blank cell has no matched pair.</p>
@@ -83,7 +103,7 @@ function Test({pair,release,sources}:{pair:Pair;release:Release;sources:Source[]
                 const key=y+"-"+String(i*pair.span+1).padStart(2,"0"), r=byTarget.get(key);
                 if(!r) return <span key={key}/>;
                 const label=targetLabel(key,pair.span)+" · "+outcomes[r.grade]+" · "+signed(r.change)+"%";
-                return <button key={key} data-month={month(key).split(" ")[0]} className={"grade "+r.grade} aria-label={label} title={label}
+                return <button key={key} id={"period-"+key} data-month={month(key).split(" ")[0]} className={"grade "+r.grade} aria-label={label} title={label}
                   aria-pressed={r.at===active.at} onClick={()=>setAt(r.at)}>{marks[r.grade]}</button>;
               })}</div>)}
           </div>
@@ -108,6 +128,7 @@ function Test({pair,release,sources}:{pair:Pair;release:Release;sources:Source[]
               <td>{rate(e.hit,e.events)}</td><td>{rate(e.hit,e.warnings)}</td></tr>;
           })}</tbody></table></div>
       </details>
+      <Tradeoff events={events} hit={hit} warnings={warnings} n={n}/>
       <div className="provenance"><span>{miss} missed · {quiet} correct negatives · {n} comparisons</span><button className="primary" onClick={exportRows}>Download comparisons ↓</button></div>
     </>}
     <details className="method-note">
@@ -135,11 +156,12 @@ export default function Validation({signal}:{signal:string|null}) {
   return <><StepHead id="4.4"/>
     <p className="context">These are historical tests of individual indicators. We use revised data and match reference periods. Publication delays shorten the time available to act. The results cannot establish what a decision-maker knew on the day or validate the escalation stages in the seven scenarios.</p>
     {error || (data && (!pair || data.method!==1)) ? <p role="alert" className="flag">Historical comparisons are unavailable for this release. <a href="#/about">Review source status</a> or <button onClick={()=>location.reload()}>reload</button>.</p> :
-     data && pair ? <div className="validation">
+     data && pair ? <div id="validation-top" className="validation">
       <div className="chips">{data.cases.map(c=><button key={c.key} className="chip" aria-pressed={key===c.key} onClick={()=>{location.hash="/timelines/validation?signal="+c.key;}}>{tests[c.key].name}</button>)}</div>
       <Test key={key} pair={pair} release={data} sources={sources||[]}/>
       <p className="small muted">Recalculated on each data release · {dateTime(data.generated_at)} · {data.release_id}</p>
      </div> : <p role="status">Loading historical comparisons…</p>}
+    <Coverage/>
     <StepFoot id="4.4"/>
   </>;
 }

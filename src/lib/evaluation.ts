@@ -35,15 +35,28 @@ export const rate = (a:number,b:number) => b ? (100*a/b).toFixed(1)+"%" : "—";
 
 // Evaluate first crossings separately. Require a known, consecutive prior period
 // and count only starts whose signal is in the selected window.
-export function onsets(pair: Pair,selected:Row[],rule:Rule,cut:number) {
+export function firstCrossings(pair: Pair,selected:Row[],cut:number) {
   const byDate=new Map(pair.rows.map(r=>[r.target,r]));
-  const starts=selected.filter(r=>{
+  return selected.filter(r=>{
     const t = new Date(r.target+"-01T00:00:00Z");
     t.setUTCMonth(t.getUTCMonth()-pair.span);
     const previous=byDate.get(t.toISOString().slice(0,7));
     return previous && !adverse(previous.change,cut,pair.down) && adverse(r.change,cut,pair.down);
   });
+}
+
+export function onsets(pair: Pair,selected:Row[],rule:Rule,cut:number) {
+  const starts=firstCrossings(pair,selected,cut);
   return {n:starts.length, hits:starts.filter(r=>warning(r,rule)).length};
+}
+
+// A hypothetical cost-loss comparison with one reversible action per period.
+// Units are indexed to 100 of avoidable loss. No probabilities or dollar values
+// are learned from these counts.
+export function actionCost(events:number,hit:number,warnings:number,n:number,cost:number) {
+  const always=n*cost, never=100*events, signal=warnings*cost+100*(events-hit);
+  return {always,never,signal,difference:Math.min(always,never)-signal,
+    limit:warnings ? 100*hit/warnings : null};
 }
 export function csvDownload(filename:string, rows:(string|number|boolean|null)[][]) {
   const text=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
