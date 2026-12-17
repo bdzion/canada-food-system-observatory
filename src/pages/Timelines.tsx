@@ -86,7 +86,7 @@ export function BadYear({ story }: { story?: string }) {
             <tbody>{react.per.map((p: any, i: number) => (
               <tr key={p.k}><td><a href={href(`/threats/${p.k}`)}>{S[p.k].tab}</a></td><td className="num">{fmtM(p.solo)}</td><td className="num">{fmtM(early.per[i].solo)}</td><td className="num">{fmtM(p.solo - early.per[i].solo)}</td></tr>))}</tbody>
           </table></div>
-          <p className="small muted">Costs for each threat in a year with no other threats, before the overlap effects are added.</p></>
+          <p className="small muted">Costs for each threat in a year with no other threats, before the overlap effects are added.</p></>}
         </div>
       </div>
       <StepFoot id="4.2" />

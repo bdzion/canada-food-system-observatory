@@ -37,7 +37,7 @@ export default function RailDrill() {
     <>
       <StepHead id="4.3" />
       <p><a href="#/timelines/game">← Choose another scenario</a></p>
-      <h2>Rail closure · the detailed exercise</h2>
+      <div className="kicker">Rail closure · the detailed exercise</div>
       <h2 style={{ marginTop: 0 }}>A Prairie grain rail line may close in 72 hours</h2>
       <p className="small muted">About three minutes.</p>
       {stepper}
