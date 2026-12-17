@@ -20,7 +20,7 @@ export function Tradeoff({events,hit,warnings,n}:{events:number;hit:number;warni
         <>Acting on warnings costs <b>{Math.abs(v.difference).toLocaleString("en-CA")} units {v.difference>0?"less":"more"}</b> than the cheaper fixed strategy.</>}</p>
       {v.limit!==null && <p>The break-even cost against never acting is <b>{v.limit.toFixed(1)} units</b> per warning. That comes from {hit} hits × 100 units divided by {warnings} warnings.</p>}
     </div>
-    <p>Costs equal responses × cost per action plus missed periods × 100. This assumes separate decisions in each period and no lasting protection. An actual programme may cover several months. These units do not measure Canadian savings or establish that an intervention works.</p>
+    <p>Costs equal responses × cost per action plus missed periods × 100. This assumes separate decisions in each period and no lasting protection. An actual program may cover several months. These units do not measure Canadian savings or establish that an intervention works.</p>
     <a href="#/timelines/evidence">What benefits have been measured? →</a>
   </details>;
 }

@@ -39,6 +39,14 @@ function Test({pair,release,sources}:{pair:Pair;release:Release;sources:Source[]
   const starts=onsets(pair,rows,rule,cut);
   const episodes=firstCrossings(pair,rows,cut);
   const cross=new Set(episodes.map(r=>r.target));
+  // Count separate episodes: runs of consecutive periods that met the cutoff.
+  const runs=tested.filter((r,i)=>{
+    if(!r.event) return false;
+    const p=tested[i-1];
+    if(!p || !p.event) return true;
+    const gap=(+r.target.slice(0,4)-+p.target.slice(0,4))*12+(+r.target.slice(5,7)-+p.target.slice(5,7));
+    return gap!==pair.span;
+  }).length;
   const years=Array.from(new Set(tested.map(r=>r.target.slice(0,4))));
   const byTarget=new Map(tested.map(r=>[r.target,r]));
   const common=rows.filter(r=>r.prior!==null);
@@ -73,7 +81,8 @@ function Test({pair,release,sources}:{pair:Pair;release:Release;sources:Source[]
           <div><span>Other periods flagged</span><b>{rate(falseAlarm,falseAlarm+quiet)}</b><small>{falseAlarm} of {falseAlarm+quiet} · false positive rate</small></div>
         </div>
       </div>
-      <p>Across all {n} periods, {rate(events,n)} met the cutoff. {starts.n ? <>Counting only the start of each episode, <b>{starts.hits} of {starts.n}</b> had an earlier warning.</> : <>No new episode could be identified.</>} A start requires a previous {quarterly?"quarter":"month"} on record below the cutoff.</p>
+      <p>Across all {n} periods, {rate(events,n)} met the cutoff.{events>0 && <> Those {events} {periods} fall into <b>{runs} {runs===1?"episode":"separate episodes"}</b>. Neighbouring {periods} are not independent, so the percentages above rest on {runs===1?"a single event":runs<=3?"very few events":"a handful of events"}.</>} {starts.n ? <>Counting only the first {quarterly?"quarter":"month"} of each episode, <b>{starts.hits} of {starts.n}</b> had an earlier warning.</> : <>No episode start could be confirmed.</>} A start needs a previous {quarterly?"quarter":"month"} on record below the cutoff.</p>
+      {warnings>0 && <p>The share of warnings followed by the outcome ({rate(hit,warnings)} here) is the figure to set against the break-even on <a href="#/timelines/game">page 4.3</a>. Acting on a warning pays off on average only when this share is above the break-even.</p>}
       {episodes.length>0 && <details className="method-note episode-note">
         <summary>Inspect the first {quarterly?"quarter":"month"} of each episode · {starts.hits} of {starts.n} flagged</summary>
         <p>An episode begins when the outcome crosses the selected cutoff from below. A gap in the record cannot establish a new start. The warning month is the date of the observation. Public release may have come later.</p>
@@ -134,8 +143,8 @@ function Test({pair,release,sources}:{pair:Pair;release:Release;sources:Source[]
     <details className="method-note">
       <summary>How we reconstructed the warnings</summary>
       <p>For every eligible date, the calculation uses only earlier and current signal readings. The level check asks whether the value is {pair.down?"below the lowest":"above the highest"} for that month in the previous {release.years} years. The pace check looks for a seasonal growth score {pair.down?"at or below −":"at or above +"}{threshold.toFixed(1)}. We use the same underlying checks as the Observatory and require the direction shown here.</p>
-      <p>The score combines standardised changes over three months ({Math.round(release.weight*100)}%) and one year ({Math.round(100*(1-release.weight))}%). If only one comparison is available it carries the full weight. The rule uses the weighted score before rounding it for display. The level test uses the earlier range. The default requires both checks to agree. Both checks must be assessable for a period to be included in any comparison.</p>
-      <p>The outcome comes from a separate series {pair.horizon} months after the signal date{quarterly?", measured from the start of each quarter":""}. The horizon and cutoffs are exploratory choices. They have not been optimised or tested on an independent future sample.</p>
+      <p>The score combines standardized changes over three months ({Math.round(release.weight*100)}%) and one year ({Math.round(100*(1-release.weight))}%). If only one comparison is available it carries the full weight. The rule uses the weighted score before rounding it for display. The level test uses the earlier range. The default requires both checks to agree. Both checks must be assessable for a period to be included in any comparison.</p>
+      <p>The outcome comes from a separate series {pair.horizon} months after the signal date{quarterly?", measured from the start of each quarter":""}. The horizon and cutoffs are exploratory choices. They have not been optimized or tested on an independent future sample.</p>
       <p>Across the full history, {pair.omitted.baseline} potential pairs lacked signal history, {pair.omitted.target} lacked a complete comparison and {pair.omitted.pending} were still awaiting outcomes. Missing periods never count as negatives.</p>
       <p>{t.context} A single episode can span many periods. Neighbouring observations are dependent, and small counts can give unstable percentages.</p>
       <a href={"#/indicators/"+pair.indicator}>Inspect the underlying indicator →</a>
@@ -154,7 +163,8 @@ export default function Validation({signal}:{signal:string|null}) {
   const key=signal==="rail" || signal==="inputs" ? signal : "food";
   const pair=data?.cases.find(c=>c.key===key);
   return <><StepHead id="4.4"/>
-    <p className="context">These are historical tests of individual indicators. We use revised data and match reference periods. Publication delays shorten the time available to act. The results cannot establish what a decision-maker knew on the day or validate the escalation stages in the seven scenarios.</p>
+    <p className="context">A warning is only useful if it is right often enough to act on. Here we replay three warning rules over past data. For each month or quarter, we ask: did the rule warn, and did the Canadian outcome follow a few months later? Choose a pair below.</p>
+    <p className="context">Read the results with three limits in mind. First, the checks use today’s revised figures; in real time, data arrive late and are sometimes revised, so warnings come later than shown. Second, each check tests one indicator, not the three warning stages used in the scenarios. Third, the months that met the cutoff usually come in a few long episodes, so the counts rest on fewer events than they appear to.</p>
     {error || (data && (!pair || data.method!==1)) ? <p role="alert" className="flag">Historical comparisons are unavailable for this release. <a href="#/about">Review source status</a> or <button onClick={()=>location.reload()}>reload</button>.</p> :
      data && pair ? <div id="validation-top" className="validation">
       <div className="chips">{data.cases.map(c=><button key={c.key} className="chip" aria-pressed={key===c.key} onClick={()=>{location.hash="/timelines/validation?signal="+c.key;}}>{tests[c.key].name}</button>)}</div>

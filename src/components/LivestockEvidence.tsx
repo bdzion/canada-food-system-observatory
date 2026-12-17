@@ -5,7 +5,7 @@ const paper="https://pmc.ncbi.nlm.nih.gov/articles/PMC9290448/";
 
 // Manitoba Agriculture Table 1, all cattle operations, thousands of head.
 // Historical vintage reported in the provincial analysis. The measured stock
-// change cannot be assigned to the drought or a specific assistance programme.
+// change cannot be assigned to the drought or a specific assistance program.
 const inventories=[1105,1140,1130,1105,1095,1080,1005];
 export function Manitoba() {
   return <section className="drought-record">
@@ -54,7 +54,7 @@ export function Livestock() {
   return <section className="livestock">
     <span className="kicker">Mongolia · winter of 2017–18 · matched comparison</span>
     <h2>Did earlier help protect livestock?</h2>
-    <p>Herders received cash and animal care kits ahead of a severe winter. Researchers compared recipients who reported receiving support by January 31 with similar recipients who reported receiving it later.</p>
+    <p>Herders received cash and animal care kits ahead of a severe winter (a <i>dzud</i>). Researchers compared recipients who said they received support by January 31, 2018 with similar recipients who said they received it later.</p>
     <p>With the study’s core adjustments, horse mortality was <b>9.4 percentage points lower</b> in the earlier group. The evidence for survival of young goats depended on which household characteristics the analysis accounted for. The estimates for sheep remained uncertain.</p>
     <figure className="effect-plot">
       <figcaption><b>How much does the adjustment matter?</b><p>Change the set of characteristics used to match households. Estimates show earlier minus later receipt, in percentage points. For mortality, a negative value favours earlier help. For survival, a positive value favours it.</p></figcaption>
@@ -72,7 +72,8 @@ export function Livestock() {
       })}</div>
       <p className="small">Lines show approximate 95% intervals computed from the published standard errors. The same households can contribute to several outcomes.</p>
     </figure>
-    <p>The dates were self-reported. Access to transport and other differences between households could influence both timing and losses. Unlike the randomised studies above, matching can only address measured differences. The results suggest what to measure in Canada, without assigning the same effect to Prairie cattle.</p>
+    <p>Treat this as a lead, not a measured effect. The dates were self-reported months later and often differ from the project’s own distribution records. Only 42 households fall in the earlier group for the mortality comparison. The authors chose the January 31 cut-off partly because livestock deaths rose sharply after that point. Access to transport and other differences between households could affect both timing and losses, and matching can only allow for differences that were measured.</p>
+    <p>A later randomized study in Mongolia found that cash paid before an extreme winter peaked raised herd size, herd investment and home consumption of livestock afterwards, but mainly for households with smaller herds (<a href="https://doi.org/10.1086/735534">Mogge, Roeckert and Kraehnert, 2025</a>). Who benefits matters as much as when. Neither study gives an effect for Prairie cattle; both suggest what a Canadian test should measure.</p>
     <div className="provenance"><a href={paper}>Gros et al. (2022) · Disasters, Table 2, specifications A–C ↗</a>
       <button className="primary" onClick={downloadLivestock}>Download livestock estimates ↓</button>
     </div>

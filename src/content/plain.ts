@@ -12,7 +12,7 @@ export const STEPS = [
     blurb: "Choose a scenario, decide when to act and check the evidence behind the warnings." },
 ];
 
-/* The reading order of the whole site: ten short pages, numbered by step.
+/* The reading order of the whole site: twelve short pages, numbered by step.
  * Every step page shows where it sits in this list, and leads to the next one. */
 export type TourPage = { id: string; step: number; path: string; title: string; q: string };
 export const TOUR: TourPage[] = [
@@ -26,10 +26,18 @@ export const TOUR: TourPage[] = [
   { id: "4.1", step: 4, path: "/timelines", title: "Four possible timelines", q: "How could several threats arrive in the same year?" },
   { id: "4.2", step: 4, path: "/timelines/bad-year", title: "What a bad year could cost", q: "What does it cost to act early, late, or not at all?" },
   { id: "4.3", step: 4, path: "/timelines/game", title: "Make the call", q: "What would you commit, and when?" },
-  { id: "4.4", step: 4, path: "/timelines/validation", title: "Historical validation", q: "How well did warning thresholds anticipate changes in Canadian prices or exports?" },
+  { id: "4.4", step: 4, path: "/timelines/validation", title: "Testing past warnings", q: "Would our warning rules have flagged past rises in Canadian food and fertilizer prices, and past falls in grain exports?" },
   { id: "4.5", step: 4, path: "/timelines/evidence", title: "Benefits of early action", q: "What changed when households and producers received help earlier?" },
 ];
 export const tourPage = (id: string) => TOUR.find((t) => t.id === id)!;
+
+/* The three warning stages used on every step 4 page. "Waiting" always means
+   acting only at the last stage, so the comparison reads the same everywhere. */
+export const STAGES: [string, string][] = [
+  ["Watch", "early signs appear; nothing is certain yet."],
+  ["Get ready", "the threat looks likely and there is still time to prepare."],
+  ["Act now", "damage is already visible. On these pages, “waiting” means acting only at this stage."],
+];
 
 /* Where each live data series sits in the system map. */
 export const LIVE_NODE: Record<string, string> = {

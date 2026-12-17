@@ -2,32 +2,34 @@
 // the moments when acting still helps, and what a bad year could cost.
 import { useMemo, useState } from "react";
 import { Evidence } from "../components/Badges";
+import { StageKey } from "../components/Stages";
 import { StepFoot, StepHead } from "../components/Steps";
 import { TEST_TITLE } from "../content/plain";
 import { SCEN, MODELLED, STORIES, TIMELINES, KIND, fmtM } from "../legacy/core.js";
 import { integrated, defaultState } from "../legacy/integrated.js";
-import { yearLink, difference } from "../lib/decisions";
+import { yearLink, cad } from "../lib/decisions";
 import { href } from "../lib/router";
 
 const S: any = SCEN;
+
+/* Timelines are listed from the smallest year to the largest: two, three, four, then seven threats. */
+const bySize = () => [...(TIMELINES as any[])].sort((a, b) =>
+  STORIES.find((s: any) => s.id === a.id).on.length - STORIES.find((s: any) => s.id === b.id).on.length);
 
 export function TimelinesPage() {
   return (
     <>
       <StepHead id="4.1" />
-      <p className="context">Choose a year and decide when to act. Open the month-by-month account if you want to see how the story unfolds first. These are illustrative scenarios.</p>
+      <p className="context">Shocks rarely come one at a time. A drought can be followed by a rail stoppage. A war abroad can raise fertilizer prices while a trading partner closes its market. Each timeline below follows one such year, month by month, and marks when acting still changes the outcome. They are built from past events but are illustrations, not forecasts.</p>
+      <StageKey />
       <div className="timeline-list">
-        {TIMELINES.map(t => {
+        {bySize().map((t, n) => {
           const story = STORIES.find(s=>s.id===t.id);
           return <section key={t.id} className="story-line" id={"tl-"+t.id}>
-            <span className="kicker">{story.on.length} decisions</span>
+            <span className="kicker">{story.on.length} threats · {story.on.length} decisions</span>
             <h2>{t.title}</h2>
             <p>{t.lead}</p>
-            <div className="decision-links">
-              <a className="primary play-story" href={"#/timelines/game?story="+t.id}>Make the call →</a>
-              <a href={"#/timelines/bad-year?story="+t.id}>Compare annual costs</a>
-            </div>
-            <details className="method-note"><summary>Follow the timeline month by month</summary>
+            <details className="method-note" open={n === 0 || undefined}><summary>See the year month by month</summary>
               <ol className="tl">
                 {t.steps.map(([when,kind,description]:string[],i:number)=><li key={i} className={kind}>
                   <span className="when">{when}</span><span className="kind">{KIND[kind]}</span>
@@ -35,12 +37,17 @@ export function TimelinesPage() {
                 </li>)}
               </ol>
               <p><b>What makes the difference?</b> {t.change}</p>
+              <p className="small">The threats in this year, each with its own what-if test:</p>
               <div className="decision-links">{story.on.map((k:string)=><a key={k} href={href("/threats/"+k)}>{TEST_TITLE[k]}</a>)}</div>
             </details>
+            <div className="decision-links">
+              <a className="primary play-story" href={"#/timelines/game?story="+t.id}>Decide when to act →</a>
+              <a href={"#/timelines/bad-year?story="+t.id}>See what this year could cost</a>
+            </div>
           </section>;
         })}
       </div>
-      <div className="decision-links"><a href="#/timelines/game">Choose a single threat →</a><a href="#/timelines/validation">Test past warnings →</a><a href="#/timelines/evidence">Examine the benefits of early action →</a></div>
+      <div className="decision-links"><a href="#/timelines/game">Try a single threat →</a><a href="#/timelines/validation">Check how past warnings performed →</a><a href="#/timelines/evidence">See what early help achieved →</a></div>
       <StepFoot id="4.1" />
     </>
   );
@@ -58,8 +65,9 @@ export function BadYear({ story }: { story?: string }) {
   return (
     <>
       <StepHead id="4.2" />
-      <p style={{ maxWidth: "75ch" }}>When several threats arrive in the same year, they compete for the same people, money and storage. Responses slow down and losses grow. Choose the threats, then compare doing nothing, waiting until damage is visible, and responding at “Get ready”.</p>
-      <div className="notice model"><Evidence cls="scenario_output" /> A simple illustration. The extra damage and extra delay when threats overlap are assumptions you set below, not estimates.</div>
+      <p style={{ maxWidth: "75ch" }}>Threats that arrive in the same year draw on the same inspectors, trucks, storage and budgets. Each response then starts later, and losses grow. Choose the threats below and compare three strategies: no response, waiting for “Act now”, and acting at “Get ready”.</p>
+      <StageKey />
+      <div className="notice model"><Evidence cls="scenario_output" /> A simple illustration. The extra damage and extra delay when threats overlap are assumptions you set below, not estimates. Totals are rounded.</div>
       <div className="labgrid">
         <aside className="panel">
           <h3>Threats arriving this year</h3>
@@ -75,14 +83,15 @@ export function BadYear({ story }: { story?: string }) {
           <a className="primary play-year" href={yearLink(cfg.set, cfg.kappa, cfg.penalty, agreedPlan)}>Make the call for this year →</a>
           <h3>Total cost of the year with {cfg.set.length} threat{cfg.set.length === 1 ? "" : "s"}</h3>
           <div className="bars">
-            {[["If nothing is done", none.combined, "var(--base)"], ["If we wait until damage is visible", react.combined, "var(--late)"], ["If we act at “Get ready”", early.combined, "var(--act)"]].map(([l, v, c]: any) => (
+            {[["No response", none.combined, "var(--base)"], ["Wait for “Act now”", react.combined, "var(--late)"], ["Act at “Get ready”", early.combined, "var(--act)"]].map(([l, v, c]: any) => (
               <div className="row" key={l}><span>{l}</span><span><span className="bar" style={{ display: "block", width: `${(100 * v) / max}%`, background: c }} /></span><span className="v">{fmtM(v)}</span></div>))}
           </div>
-          <p style={{ marginTop: 14 }}>Compared with waiting until “Act now”, responding at “Get ready” costs <b>{difference(react.combined - early.combined)}</b>. {cfg.set.length>1 && <>With the same threats in separate years as the baseline, waiting in this combined year costs <b>{difference(-react.overlap)}</b>.</>}</p>
+          <p style={{ marginTop: 14 }}>{react.combined > early.combined ? <>Acting at “Get ready” instead of waiting for “Act now” saves about <b>{cad(react.combined - early.combined)}</b> in this illustration.</> : <>In this illustration, acting at “Get ready” does not cost less than waiting for “Act now”.</>} {cfg.set.length>1 && react.overlap > 0 && <>Because the threats overlap, waiting costs <b>{cad(react.overlap)}</b> more than it would if the same threats came in separate years.</>}</p>
+          <p className="small">Losses fall mainly on farmers, processors, exporters and households. Response spending falls mainly on governments and industry. The totals add the two as if one budget paid both. They also assume every selected threat arrives; <a href="#/timelines/game">page 4.3</a> shows what changes if a warning comes to nothing.</p>
           {match && <div className="notice info"><b>{match.title}.</b> {match.path}<br /><span className="small">What could change the outcome: {match.change.join("; ")}.</span></div>}
           <h3 style={{ marginTop: 16 }}>Each threat on its own</h3>
           <div className="tablewrap"><table className="data">
-            <thead><tr><th>Threat</th><th className="num">If we wait</th><th className="num">If we act early</th><th className="num">Difference</th></tr></thead>
+            <thead><tr><th>Threat</th><th className="num">Wait for “Act now”</th><th className="num">Act at “Get ready”</th><th className="num">Saved by acting early</th></tr></thead>
             <tbody>{react.per.map((p: any, i: number) => (
               <tr key={p.k}><td><a href={href(`/threats/${p.k}`)}>{S[p.k].tab}</a></td><td className="num">{fmtM(p.solo)}</td><td className="num">{fmtM(early.per[i].solo)}</td><td className="num">{fmtM(p.solo - early.per[i].solo)}</td></tr>))}</tbody>
           </table></div>

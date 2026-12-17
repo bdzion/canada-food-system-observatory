@@ -2,7 +2,7 @@ import { timingSeries } from "../src/components/Timing";
 import { describe, expect, it } from "vitest";
 import { MODELLED, STORIES } from "../src/legacy/core.js";
 import { integrated } from "../src/legacy/integrated.js";
-import { calculate, delay, readExercise, testLink, yearLink, type Exercise } from "../src/lib/decisions";
+import { breakEven, cad, calculate, delay, readExercise, testLink, yearLink, type Exercise } from "../src/lib/decisions";
 
 const read = (url:string) => readExercise(new URLSearchParams(url.split("?").pop()));
 describe("Make the call", () => {
@@ -57,4 +57,14 @@ it("matches the timing chart to each threat's contribution after a shared delay"
     expect(curve[r.start].total).toBeCloseTo(r.total,6);
     expect(none).toBeGreaterThanOrEqual(0);
   }
+});
+it("rounds model costs and computes the break-even chance for acting on a warning",()=>{
+  expect(cad(4.24)).toBe("$4.2M");
+  expect(cad(338.8)).toBe("$339M");
+  expect(cad(1800.6)).toBe("$1.8B");
+  expect(cad(0.01)).toBe("under $0.05M");
+  // Early action costs 232.5 whether or not the threat arrives and saves 338.8 if it does.
+  expect(breakEven(232.5,338.8)).toBeCloseTo(232.5/571.3,6);
+  expect(breakEven(0,100)).toBeNull();
+  expect(breakEven(50,-1)).toBeNull();
 });
