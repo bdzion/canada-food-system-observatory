@@ -219,7 +219,7 @@ statcan:
   wages_product: 14100063
   wages_series:
     hourly: {coordinate: "1.2.1.1.1.1.0.0.0.0", label: "Average hourly wage rate, all employees, all industries, Canada (not seasonally adjusted)"}
-  months: 84
+  months: 204  # retain enough history for the grocery CPI outcome replay
 
 recalls:
   window_days: 30
@@ -278,7 +278,7 @@ statcan_groups:
       vancouver: {coordinate: "16.6.0.0.0.0.0.0.0.0", label: "Vancouver", unit: "cents per litre"}
   farm_inputs:
     product: 18100258
-    months: 40
+    months: 68
     series:
       total: {coordinate: "1.1.0.0.0.0.0.0.0.0", label: "All farm inputs", unit: "index"}
       fertilizer: {coordinate: "1.12.0.0.0.0.0.0.0.0", label: "Fertilizer", unit: "index"}
@@ -305,7 +305,7 @@ statcan_groups:
       infant_formula: {coordinate: "11.97.0.0.0.0.0.0.0.0", label: "Infant formula, 900 grams", unit: "dollars"}
   rail:
     product: 23100216
-    months: 96
+    months: 204
     series:
       total: {coordinate: "1.1.2.0.0.0.0.0.0.0", label: "All rail freight", unit: "tonnes"}
       wheat: {coordinate: "1.3.2.0.0.0.0.0.0.0", label: "Wheat", unit: "tonnes"}

@@ -105,7 +105,7 @@ def exports(stream, stamp, previous=None):
     required(rows, ["Year", "Month", "Grain", "Destination", "Ktonnes"])
     net = defaultdict(lambda: defaultdict(lambda: defaultdict(Decimal)))
     for r in rows:
-        if r["Year"] < str(stamp.year - 2) or r["Grain"] not in GRAINS:
+        if r["Year"] < "2014" or r["Grain"] not in GRAINS:
             continue
         month = list(calendar.month_name).index(r["Month"].strip())
         t = f'{int(r["Year"]):04d}-{month:02d}'

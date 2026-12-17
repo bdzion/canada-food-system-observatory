@@ -24,7 +24,7 @@ from .core import (SourceError, config, iso, load_yaml, read_json, registry, san
 from .exposure import link_events
 from .indicators import (affordability_indicator, grain_indicator, long_date, produce_indicator,
                          recalls_indicator, weather_indicator)
-from . import narrative, ongoing, transmission
+from . import narrative, ongoing, transmission, validation
 from . import panels
 
 
@@ -49,6 +49,9 @@ def refresh_sources(old_dir: Path, only: set[str] | None = None) -> tuple[dict, 
         if prev and st.get("last_success_at") and min_hours:
             last = datetime.fromisoformat(st["last_success_at"].replace("Z", "+00:00"))
             due = now - last >= timedelta(hours=min_hours)
+        # One-time migration for the longer history. Respect offline and partial builds.
+        if sid in ("CA-08", "CA-16") and not st.get("history_v1"):
+            due = True
         if only is not None and sid not in only:
             due = False
         if due:
@@ -59,6 +62,8 @@ def refresh_sources(old_dir: Path, only: set[str] | None = None) -> tuple[dict, 
                 _check_extract(sid, ext)
                 extracts[sid] = ext
                 st.update(last_success_at=iso(now), error=None)
+                if sid in ("CA-08", "CA-16") and not ext.get("group_errors"):
+                    st["history_v1"] = True
             except Exception as e:  # keep the last good extract; record why
                 st["error"] = sanitize(f"{type(e).__name__}: {e}")
                 if prev:
@@ -426,7 +431,7 @@ def sha256(path: Path) -> str:
 
 
 def validate(new: Path) -> None:
-    must = ["manifest.json", "sources.json", "indicators.json", "events.json", "exposure.json", "situation.json"]
+    must = ["manifest.json", "sources.json", "indicators.json", "events.json", "exposure.json", "situation.json", "validation.json"]
     for m in must:
         obj = read_json(new / m)
         if obj is None:
@@ -498,6 +503,7 @@ def run(data_dir: Path, only: set[str] | None = None) -> dict:
 
     common = {"schema_version": SCHEMA_VERSION, "release_id": release_id, "generated_at": iso(now)}
     write_json(new / "indicators.json", {**common, "indicators": inds})
+    write_json(new / "validation.json", {**common, **validation.build(extracts, now.date())})
     for sid in regions.SOURCES:
         if sid in extracts:
             write_json(new / "comparisons" / f"{sid}.json", {**common, **extracts[sid]})

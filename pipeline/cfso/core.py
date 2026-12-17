@@ -7,6 +7,8 @@ Conventions used everywhere in the pipeline:
 """
 from __future__ import annotations
 
+from copy import deepcopy
+from functools import lru_cache
 import json
 import os
 import re
@@ -37,8 +39,15 @@ def registry() -> dict[str, dict]:
     return {s["id"]: s for s in load_yaml("sources.yml")["sources"]}
 
 
-def config() -> dict:
+@lru_cache(maxsize=1)
+def _settings(modified: int) -> dict:
     return load_yaml("config.yml")
+
+
+def config() -> dict:
+    # Replays call the same screening rules hundreds of times per release.
+    # Cache YAML parsing and isolate callers' copies as before.
+    return deepcopy(_settings((ROOT / "config.yml").stat().st_mtime_ns))
 
 
 def utc_now() -> datetime:
