@@ -38,14 +38,26 @@ def run() -> dict:
     cfg = config()["gdacs"]
     now = utc_now()
     since = (now - timedelta(days=cfg["lookback_days"])).date().isoformat()
-    data = fetch_json(registry()[ID]["endpoint"], params={
-        "eventlist": ";".join(cfg["event_types"]),
-        "alertlevel": ";".join(cfg["alert_levels"]),
-        "fromDate": since,
-    })
-    feats = data.get("features")
-    if feats is None:
-        raise SourceError("GDACS response has no features")
+    # Follow the GDACS quick-start's explicit, paired calendar dates.
+    # A search can stop at 100 records. If full, split the same window by
+    # hazard type. Never combine a failed subquery with successful results.
+    def query(kinds):
+        data = fetch_json(registry()[ID]["endpoint"], params={
+            "eventlist": ";".join(kinds),
+            "alertlevel": ";".join(cfg["alert_levels"]).lower(),
+            "fromdate": since,
+            "todate": now.date().isoformat(),
+        })
+        rows = data.get("features") if isinstance(data, dict) else None
+        if not isinstance(rows, list):
+            raise SourceError("GDACS response has no feature collection")
+        if len(rows) >= 100:
+            if len(kinds) == 1:
+                raise SourceError("GDACS result reached the provider limit for " + kinds[0])
+            return [row for kind in kinds for row in query([kind])]
+        return rows
+
+    feats = query(cfg["event_types"])
     events, seen = [], set()
     for f in feats:
         p = f.get("properties", {})

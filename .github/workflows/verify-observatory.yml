@@ -18,10 +18,11 @@ jobs:
         run: |
           git clone -q --depth 1 --branch data "https://github.com/${{ github.repository }}.git" data-branch
           cd pipeline
-          python -m cfso.run --data ../data-branch/data --only CA-04,CA-08,CA-13,CA-14,CA-15,CA-16
+          python -m cfso.run --data ../data-branch/data --only CA-04,CA-08,CA-13,CA-14,CA-15,CA-16,GL-02
           cd ..
           cp -r data-branch/data public/data
           rm -rf public/data/extracts data-branch
+          (cd pipeline && python -m pytest -q)
           python - <<'PY'
           import json, pathlib
           base = pathlib.Path("public/data")
@@ -36,6 +37,7 @@ jobs:
                       [("both",[r["pace"] and r["level"] for r in rows]),("level",[r["level"] for r in rows]),
                        ("pace",[r["pace"] for r in rows]),("either",[r["level"] or r["pace"] for r in rows])]])
           for source in json.loads((base/"sources.json").read_text()):
+              if source["id"]=="GL-02": print("ALERT FEED",source["health"],source.get("error"))
               if source["id"] not in ("CA-13","CA-14","CA-15","CA-16"): continue
               print("SOURCE", source["id"], source["health"], source.get("error"))
               file = base/"comparisons"/(source["id"] + ".json")
