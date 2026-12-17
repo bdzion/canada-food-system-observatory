@@ -17,7 +17,7 @@ function Rail({ id }: { id: string }) {
           ))}
         </ol>
       )}
-      <div className="progress" aria-label={`Page ${pos} of ${TOUR.length}`}>
+      <div className="progress" role="progressbar" aria-valuenow={pos} aria-valuemin={1} aria-valuemax={TOUR.length} aria-label={`Page ${pos} of ${TOUR.length}`}>
         <span style={{ width: `${(100 * pos) / TOUR.length}%` }} />
       </div>
     </div>

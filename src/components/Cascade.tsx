@@ -143,8 +143,7 @@ export default function Cascade({ chain, note }: { chain: Chain; note?: string }
 
       <h4 className="sub">The three warning signs, and which one the figures match</h4>
       <p className="muted small">
-        The signs and the levels that count as reaching them are the research team's judgement. No threshold
-        here has been tested against a past Canadian disruption. <Evidence cls="author_judgement" />
+        The signs and the levels that count as reaching them are the research team's judgement. The <a href="#/timelines/validation">historical tests</a> cover three individual signals. How well the complete escalation rules work remains unknown. <Evidence cls="author_judgement" />
       </p>
       <ol className="signs">{chain.signs.map((g) => <SignBlock key={g.id} g={g} />)}</ol>
 

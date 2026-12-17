@@ -116,6 +116,9 @@ export default function Overview({topic}: {topic: string | null}) {
         <a href="#/threats/warnings">Check official notices <span>Warnings →</span></a>
         <a href="#/threats/chains">Trace possible knock-on effects <span>Evidence →</span></a>
         <a href="#/threats/tests">Try a what-if test <span>Scenarios →</span></a>
+        <a href="#/timelines/game">Make the call <span>Decisions →</span></a>
+        <a href="#/timelines/validation">Test past warnings <span>Historical data →</span></a>
+        <a href="#/timelines/evidence">Did early action help? <span>Studies →</span></a>
       </div>
     </section>
   </div>;

@@ -168,6 +168,31 @@ with sync_playwright() as pw:
         page.get_by_text("Choose a plan",exact=True).click()
         page.locator("input[name=p0]").first.wait_for()
         check("rail drill")
+        page.goto(BASE+"#/timelines/validation")
+        page.locator(".validation-result").wait_for()
+        for n in range(3):
+            page.locator(".validation .chips button").nth(n).click()
+            page.locator(".calendar button").first.click()
+            page.locator(".validation-fields select").first.select_option("pace")
+            page.locator(".validation-fields select").nth(1).select_option(index=0)
+            page.locator(".validation-fields select").nth(2).select_option("recent")
+            page.locator(".validation .method-note summary").first.click()
+            assert page.locator(".validation tbody tr").count() == 5
+            check("validation " + str(n))
+            if n==0 and width in (1366,390): accessibility("validation")
+            if width==1366:
+                with page.expect_download() as down:
+                    page.locator(".validation .provenance button").click()
+                data = Path(down.value.path()).read_text(encoding="utf-8-sig")
+                assert "Classification" in data and manifest["release_id"] in data
+        page.goto(BASE+"#/timelines/evidence")
+        page.locator(".effect-plot").wait_for()
+        assert "4.2" in page.locator(".effect-plot").inner_text()
+        check("flood estimates")
+        page.locator(".study-picker button").last.click()
+        assert "1.85" in page.locator(".effect-plot").inner_text()
+        check("drought estimates")
+        if width in (1366,390): accessibility("studies")
         page.close()
     browser.close()
 print("Browser issues", issues)

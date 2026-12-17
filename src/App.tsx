@@ -6,6 +6,8 @@ import { BriefDetail, BriefList } from "./pages/Briefs";
 import Events from "./pages/Events";
 import Exposure from "./pages/Exposure";
 import Game from "./pages/Game";
+import Validation from "./pages/Validation";
+import ActionEvidence from "./pages/ActionEvidence";
 import { ExposurePage, IndicatorDetail, IndicatorList } from "./pages/Indicators";
 import Overview from "./pages/Overview";
 import Compare from "./pages/Compare";
@@ -51,7 +53,8 @@ export default function App() {
         : <TestPage key={sub} k={sub} />;
       break;
     case "timelines":
-      page = !sub ? <TimelinesPage /> : sub === "bad-year" ? <BadYear key={query.toString()} story={query.get("story") || undefined} /> : sub === "game" ? <Game key={query.toString()} query={query} /> : <p>Page not found.</p>;
+      page = !sub ? <TimelinesPage /> : sub === "bad-year" ? <BadYear key={query.toString()} story={query.get("story") || undefined} /> : sub === "game" ? <Game key={query.toString()} query={query} />
+        : sub === "validation" ? <Validation /> : sub === "evidence" ? <ActionEvidence /> : <p>Page not found.</p>;
       break;
     case "briefs": page = sub ? <BriefDetail id={sub} /> : <BriefList key={query.get("day") || ""} day={query.get("day") || undefined} />; break;
     case "about": page = <About />; break;
