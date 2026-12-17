@@ -4,6 +4,7 @@ import { TEST_TITLE } from "../content/plain";
 import { SCEN, MODELLED, STORIES } from "../legacy/core.js";
 import { calculate, cad, dateLabel, dayParam, delay, difference, names, params, readExercise, signs,
   type Call, type Calls, type Exercise, type Option } from "../lib/decisions";
+import { Timing } from "../components/Timing";
 import RailDrill from "./RailDrill";
 
 const briefs: Record<string, [string,string,string]> = {
@@ -27,6 +28,13 @@ function Picker({invalid}: {invalid:boolean}) {
     </a>)}</div>
     <h2>Try one threat</h2>
     <div className="solo-choices">{MODELLED.map(k => <a key={k} href={"#/timelines/game?case="+k}>{TEST_TITLE[k]} <span aria-hidden="true">→</span></a>)}</div>
+    <div className="guided-case">
+      <span className="kicker">Worked example · before seeding</span>
+      <h3>Should buyers order replacement phosphate in January?</h3>
+      <p>Half of planned imports are missing. Alternative suppliers can replace 70% of the shortfall. Try January 21, then compare March 7 in the results. How much does the 55-day shipping time matter?</p>
+      <div className="decision-links"><a className="primary phosphate-example" href="#/timelines/game?case=phosphate&test=1&short=50&eff=70&a=20">Try the phosphate example →</a>
+      <a href="https://bdzion.github.io/canada-food-stress-test/guide.html">Original Stress Test guide ↗</a></div>
+    </div>
     <p className="context"><a href="#/timelines/game?case=rail-detail">Run the detailed rail exercise →</a> Choose a freight plan with 72 hours’ notice, review it on day 5 and see day 35.</p>
   </div>;
 }
@@ -60,6 +68,7 @@ function Decision({x,k,previous,commit}: {x:Exercise; k:string; previous?:Call; 
               {signal ? <small>{signal[2]}</small> : v==="none" ? <small>Keep funds in reserve for this threat</small> : null}</span>
             {date && <strong>{date}</strong>}
           </label>
+          {v==="custom" && choice===v && x.fromTest && <p className="small test-date">You brought your settings from the test. Slide to change the planned start.</p>}
           {v==="custom" && choice===v && <input type="range" aria-label="Planned start day" aria-valuetext={date} min={range.min} max={range.max} step={range.step} value={day} onChange={e=>setDay(+e.target.value)}/>}
         </div>;
       })}
@@ -70,8 +79,7 @@ function Decision({x,k,previous,commit}: {x:Exercise; k:string; previous?:Call; 
   </div>;
 }
 
-function Debrief({x,calls,edit}: {x:Exercise; calls:Calls; edit:(i:number)=>void}) {
-  const [other,setOther] = useState(false);
+function Debrief({x,calls,edit,apply,other,setOther}: {x:Exercise; calls:Calls; edit:(i:number)=>void; apply:(k:string,day:number)=>void; other:boolean; setOther:(v:boolean)=>void}) {
   const sim = other ? {...x,plan:!x.plan} : x;
   const mine = calculate(sim,calls), late = calculate(sim,"late");
   const rows = [["Your decisions",mine],["At ‘Get ready’",calculate(sim,"ready")],["At ‘Act now’",late],["No response",calculate(sim,"none")]] as const;
@@ -80,7 +88,7 @@ function Debrief({x,calls,edit}: {x:Exercise; calls:Calls; edit:(i:number)=>void
     <div className="result-lead" aria-live="polite">
       <div className="kicker">Simulated costs · millions of Canadian dollars</div>
       <h2>Your decisions cost {difference(late.total-mine.total)} {Math.abs(mine.total-late.total)<1e-6 ? "as" : "than"} waiting for ‘Act now’.</h2>
-      <p>Losses were {cad(mine.loss)} and the response cost {cad(mine.cost)}. With the later start, losses were {cad(late.loss)} and the response cost {cad(late.cost)}.</p>
+      <p>Losses were {cad(mine.loss)} and the response cost {cad(mine.cost)}. With the “Act now” strategy, losses were {cad(late.loss)} and the response cost {cad(late.cost)}.</p>
     </div>
     <div className="cost-key"><span>Remaining losses</span><span>Response spending</span></div>
     {rows.map(([label,v]) => <div className="cost-line" key={label}>
@@ -90,12 +98,16 @@ function Debrief({x,calls,edit}: {x:Exercise; calls:Calls; edit:(i:number)=>void
     </div>)}
     {x.set.length>1 && <label className="plan-test"><input type="checkbox" checked={other} onChange={e=>setOther(e.target.checked)}/> Recalculate all four strategies {x.plan ? "without" : "with"} a joint plan. This changes the extra delay from {delay(x)} to {delay({...x,plan:!x.plan})} days.</label>}
     <h2>What changed?</h2>
-    {mine.per.map((r,i)=><div key={r.k} className="call-outcome">
+    {mine.per.map((r,i)=><div key={r.k}><div className="call-outcome">
       <div><b>{SCEN[r.k].tab}</b><p>{names[r.choice]}{Number.isFinite(r.start) && <> · {dateLabel(r.k,r.start)}{r.actual!==r.start && " → starts "+dateLabel(r.k,r.actual)}</>}</p>
         <p>{r.outcome}</p>{r.lateStart && <p className="flag">The delayed response starts after this test ends. The model still counts committed costs.</p>}</div>
       <div><b>{cad(r.total)}</b><p>Waiting costs {cad(late.per[i].total)}</p><p>{late.per[i].outcome}</p></div>
       <button className="chip" onClick={()=>edit(i)}>Change call<span className="sr-only"> for {SCEN[r.k].tab}</span></button>
-    </div>)}
+    </div>
+    <details className="timing-details" open={x.set.length===1 || undefined}>
+      <summary>Explore the cost of waiting · {SCEN[r.k].tab}</summary>
+      <Timing x={sim} k={r.k} initial={r.start} choose={d=>apply(r.k,d)}/>
+    </details></div>)}
     <p className="context">This exercise assumes the selected shocks occur. A warning can also pass without damage. Funds committed in advance could then have served another purpose. The model cannot tell us how often that happens.</p>
     <div className="decision-links"><a href="#/timelines/validation">How often did warnings hold up? →</a><a href="#/timelines/evidence">Did earlier action help in practice? →</a></div>
   </div>;
@@ -103,6 +115,7 @@ function Debrief({x,calls,edit}: {x:Exercise; calls:Calls; edit:(i:number)=>void
 
 function Play({exercise:x}: {exercise:Exercise}) {
   const [calls,setCalls] = useState<Calls>({});
+  const [other,setOther] = useState(false);
   const [i,move] = useState(0);
   const done = i===x.set.length, k=x.set[i];
   const panel = useRef<HTMLDivElement>(null);
@@ -118,13 +131,14 @@ function Play({exercise:x}: {exercise:Exercise}) {
     <div className="call-stage" ref={panel} tabIndex={-1} role="group" aria-label={done ? "Your results" : "Decision "+(i+1)+" of "+x.set.length}>
       <div className="call-steps">{x.set.map((v,n)=>
         <button key={v} disabled={!calls[v] && n!==i} aria-current={n===i ? "step" : undefined} onClick={()=>go(n)}>{n+1}. {SCEN[v].tab}{calls[v] && " · "+names[calls[v].choice]}</button>)}</div>
-      {done ? <Debrief x={x} calls={calls} edit={go}/> :
+      {done ? <Debrief x={x} calls={calls} edit={go} other={other} setOther={setOther}
+        apply={(key,day)=>{setCalls({...calls,[key]:{choice:"custom",day}}); panel.current?.focus({preventScroll:true});panel.current?.scrollIntoView({block:"start"});}}/> :
         <Decision key={k} x={x} k={k} previous={calls[k]} commit={c=>{setCalls({...calls,[k]:c});go(revisit ? x.set.length : i+1);}}/>}
       <div className="decision-links">
         {i>0 && !done && <button className="chip" onClick={()=>go(i-1)}>← Previous decision</button>}
-        {done && <button className="primary replay" onClick={()=>{setCalls({});go(0);}}>Play again</button>}
+        {done && <button className="primary replay" onClick={()=>{setCalls({});setOther(false);go(0);}}>Play again</button>}
         {x.story && <a href={"#/timelines/bad-year?story="+x.story}>Change the year’s assumptions →</a>}
-        {x.set.length===1 && k==="rail" && <a href="#/timelines/game?case=rail-detail">Detailed rail exercise →</a>}
+        {x.set.includes("rail") && <a href="#/timelines/game?case=rail-detail">Detailed rail exercise →</a>}
       </div>
       <details className="method-note"><summary>How the exercise works</summary>
         <p>Each shock has its own clock. “Watch”, “Get ready” and “Act now” follow the dates in the individual tests if no one intervenes. You can also choose a different date. The dates are assumptions. No likelihood is assigned to a shock.</p>

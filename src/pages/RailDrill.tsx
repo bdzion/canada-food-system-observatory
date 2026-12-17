@@ -1,6 +1,7 @@
 // The rail-closure decision game from the Canada Food System Stress Test.
 // Model (gSim, costs, debrief) is the migrated legacy code; only the screens are new.
 import { StepFoot, StepHead } from "../components/Steps";
+import { Corridor, RailReplay } from "../components/Corridor";
 import { useState } from "react";
 import { Evidence } from "../components/Badges";
 import LineChart, { Legend } from "../components/LineChart";
@@ -44,6 +45,7 @@ export default function RailDrill() {
       {step === 0 && (
         <section className="panel">
           <p style={{ fontSize: "1.1rem" }}>Day 0. An operator warns that the main rail line from the Prairies to the Port of Vancouver may close in 72 hours. It is October, peak export season.</p>
+          <Corridor sim={gSim(GNONE,"long")} day={0}/>
           <div className="grid3">
             <div><h3>Your role</h3><p>You advise a joint coordination table of governments, railways, shippers and grain companies. You recommend a plan; the members decide whether to approve it.</p></div>
             <div><h3>Your objective</h3><p>Keep the total cost as low as possible: what the response spends plus losses from late exports, farm deliveries turned away and feed and food shortfalls (15 kt a day of priority demand).</p></div>
@@ -75,7 +77,8 @@ export default function RailDrill() {
         const sim5 = gSim({ p0, p5: "keep" }, "long");
         return (
           <section className="panel">
-            <h2>Day 5: the news</h2>
+            <h2>Day 5 · the news</h2>
+            <Corridor sim={sim5} day={5}/>
             <div className="tiles">
               <div className="tile act"><span className="l">Spent so far</span><span className="n">{fmtCM(sim5.cumResp[5])}</span></div>
               <div className="tile none"><span className="l">Losses so far</span><span className="n">{fmtCM(sim5.cumLoss[5])}</span></div>
@@ -106,6 +109,7 @@ export default function RailDrill() {
               <h2>{D.verdict}</h2>
               {D.out.map((t: string, i: number) => <p key={i} dangerouslySetInnerHTML={{ __html: t }} />)}
             </section>
+            <RailReplay plan={plan}/>
             <div className="grid2">
               <section className="panel">
                 <h3>Where the money went, if the line stays closed</h3>
@@ -122,16 +126,16 @@ export default function RailDrill() {
             </div>
             <section className="panel">
               <h3>Your plan in numbers</h3>
-              <div className="tablewrap"><table className="data"><tbody>{gMetrics(D.L).map(([a, b, c]: string[]) => <tr key={a}><th>{a}</th><td className="num">{b}</td><td className="small muted">{c}</td></tr>)}</tbody></table></div>
+              <div className="tablewrap" role="region" aria-label="Detailed rail comparisons" tabIndex={0}><table className="data"><tbody>{gMetrics(D.L).map(([a, b, c]: string[]) => <tr key={a}><th>{a}</th><td className="num">{b}</td><td className="small muted">{c}</td></tr>)}</tbody></table></div>
               <h3 style={{ marginTop: 16 }}>Your plan, if events had gone differently</h3>
-              <div className="tablewrap"><table className="data"><thead><tr><th>What happened</th><th className="num">Your plan</th><th className="num">Waiting until damage is visible</th></tr></thead>
+              <div className="tablewrap" role="region" aria-label="Detailed rail comparisons" tabIndex={0}><table className="data"><thead><tr><th>What happened</th><th className="num">Your plan</th><th className="num">Waiting until damage is visible</th></tr></thead>
                 <tbody>{Object.entries(GPATHS).map(([k, P]: [string, any]) => <tr key={k}><td>{P.name}</td><td className="num">{fmtCM(gSim(plan, k).c.total)}</td><td className="num">{fmtCM(gSim(GCOMP, k).c.total)}</td></tr>)}
                   <tr><td>Doing nothing at all (line stays closed)</td><td className="num" colSpan={2}>{fmtCM(gSim(GNONE, "long").c.total)}</td></tr></tbody></table></div>
               <p><button className="btn" onClick={() => { setStep(1); setP0(""); setP5(""); }}>Play again</button> <a className="btn ghost" href={href("/threats/rail")}>Try the rail what-if test</a></p>
             </section>
             <section className="panel">
               <h3>The cost figures used, and their sources</h3>
-              <div className="tablewrap"><table className="data"><thead><tr><th>Item</th><th>Rate</th><th>Basis</th></tr></thead>
+              <div className="tablewrap" role="region" aria-label="Detailed rail comparisons" tabIndex={0}><table className="data"><thead><tr><th>Item</th><th>Rate</th><th>Basis</th></tr></thead>
                 <tbody>{GCOST_SRC.map(([a, b, c]: string[]) => <tr key={a}><td>{a}</td><td>{b}</td><td className="small" dangerouslySetInnerHTML={{ __html: c }} /></tr>)}</tbody></table></div>
             </section>
           </>

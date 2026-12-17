@@ -1,3 +1,4 @@
+import { timingSeries } from "../src/components/Timing";
 import { describe, expect, it } from "vitest";
 import { MODELLED, STORIES } from "../src/legacy/core.js";
 import { integrated } from "../src/legacy/integrated.js";
@@ -38,4 +39,22 @@ describe("Make the call", () => {
     expect(read("case=rail&test=1&eff=56&dur=-1&penalty=222")!.state.rail).toEqual(read("case=rail")!.state.rail);
     expect(read("set=rail,drought,rail")!.set).toEqual(["rail","drought"]);
   });
+});
+
+it("reproduces the original phosphate example and the last half-benefit date",()=>{
+  const x=read("case=phosphate&test=1&short=50&eff=70&a=20")!;
+  const {curve,late,half,none}=timingSeries(x,"phosphate");
+  expect(Math.round(curve[20].total)).toBe(162);
+  expect(Math.round(late.total)).toBe(284);
+  expect(Math.round(none)).toBe(805);
+  expect(half?.day).toBe(100);
+});
+it("matches the timing chart to each threat's contribution after a shared delay",()=>{
+  const x=read("story=everything")!;
+  const calls=Object.fromEntries(x.set.map(k=>[k,{choice:"custom" as const,day:x.state[k].a}]));
+  for (const r of calculate(x,calls).per) {
+    const {curve,none}=timingSeries(x,r.k);
+    expect(curve[r.start].total).toBeCloseTo(r.total,6);
+    expect(none).toBeGreaterThanOrEqual(0);
+  }
 });

@@ -133,3 +133,46 @@
   .by-month button {height:38px}
   .by-month button::before {content:attr(data-month);font-size:.68rem;font-weight:400}
 }
+
+/* Decision timing and grain movement. */
+.guided-case,.timing-scan,.corridor {background:white;border:1px solid var(--line);padding:clamp(15px,2.4vw,28px);margin:18px 0}
+.guided-case h3 {margin:8px 0}
+.guided-case p,.timing-scan p {max-width:74ch}
+.guided-case .decision-links,.corridor>p:last-child {margin-bottom:0}
+.timing-details {margin:0 0 22px}
+.timing-details summary {font-size:.93rem}
+.timing-chart {display:grid;grid-template-columns:auto 1fr;gap:10px;margin-bottom:14px;max-width:870px}
+.timing-axis {height:166px;display:flex;flex-direction:column;justify-content:space-between;font-size:.79rem;text-align:right}
+.timing-chart svg {display:block;width:100%;height:166px}
+.timing-chart input {display:block;width:100%;margin:0;height:26px;accent-color:var(--cedar)}
+.date-endpoints,.timing-preview,.day-control {display:flex;align-items:center;justify-content:space-between;font-size:.83rem}
+.timing-preview {padding:14px;margin:12px 0 18px;flex-wrap:wrap;background:var(--mist);font-size:1rem;gap:8px 18px;max-width:870px}
+.test-date {padding-inline:16px}
+.rail-replay {margin:28px 0}
+.flow-chain {display:grid;grid-template-columns:1fr auto 1.2fr auto 1fr auto 1fr;align-items:center;text-align:center;gap:12px;margin:20px 0}
+.flow-point,.flow-routes {font-size:.9rem}
+.flow-point {padding:12px 8px;background:var(--surface-2);border-radius:4px}
+.flow-chain b,.flow-chain small,.flow-chain strong {display:block}
+.flow-point strong {font:600 1.4rem/1.35 "Source Serif 4",Georgia,serif}
+.flow-point small {font-size:.82rem;color:var(--muted)}
+.flow-direction {color:var(--cedar);font-size:1.55rem}
+.storage {display:flex;gap:10px;justify-content:center;align-items:center}
+.flow-routes>div {border-bottom:3px solid var(--cedar);padding:6px 0 9px}
+.flow-routes>div+div {border-width:2px}
+.flow-routes .blocked,.flow-point .scarce {color:var(--rust);border-color:var(--rust);border-bottom-style:dashed}
+.day-control {flex-wrap:wrap;font-size:.96rem;margin:16px 0;gap:12px}
+.day-control label:first-child {flex:1;min-width:min(100%,280px);display:flex;align-items:center;gap:10px;white-space:nowrap}
+.day-control input {accent-color:var(--cedar)}
+.day-control input[type=range] {flex:1;margin:0;min-width:0}
+@media (max-width:900px) {
+  .flow-chain {display:flex;flex-direction:column;gap:2px}
+  .flow-direction {line-height:1.15;transform:rotate(90deg)}
+  .flow-point,.flow-routes {width:100%;max-width:420px}
+  .flow-routes {display:grid;grid-template-columns:1fr 1fr;gap:15px}
+}
+@media (max-width:520px) {
+  .timing-chart {display:block}
+  .timing-axis {height:auto;flex-direction:row}
+  .timing-axis span:first-child::before {content:"Top of scale · "}
+  .timing-axis span:last-child::before {content:"Base · "}
+}

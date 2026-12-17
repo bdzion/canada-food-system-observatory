@@ -95,7 +95,7 @@ function Test({pair,release,sources}:{pair:Pair;release:Release;sources:Source[]
       <details className="method-note">
         <summary>Compare warning rules with the same period last year</summary>
         <p>For a simple benchmark, issue a warning if the same outcome met the cutoff one year earlier. Compare all rules on the {common.length} periods with this history. A dash means the denominator is zero.</p>
-        <div className="tablewrap"><table className="data"><thead><tr><th>Method</th><th>Hits</th><th>Misses</th><th>False alarms</th><th>Sensitivity</th><th>Precision</th></tr></thead>
+        <div className="tablewrap" role="region" aria-label="Warning methods and results" tabIndex={0}><table className="data"><thead><tr><th>Method</th><th>Hits</th><th>Misses</th><th>False alarms</th><th>Sensitivity</th><th>Precision</th></tr></thead>
           <tbody>{([...options,"prior"] as const).map(key=>{
             const e=evaluate(common,key,cut,pair.down);
             return <tr key={key}><th scope="row">{key==="prior"?"Previous year":rules[key]}</th><td>{e.hit}</td><td>{e.miss}</td><td>{e.falseAlarm}</td>
