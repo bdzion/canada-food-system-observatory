@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { StepFoot, StepHead } from "../components/Steps";
 import { TEST_TITLE } from "../content/plain";
 import { SCEN, MODELLED, STORIES } from "../legacy/core.js";
-import { calculate, cad, dateLabel, dayParam, delay, difference, names, params, readExercise, signs,
+import { breakEven, calculate, cad, dateLabel, dayParam, delay, difference, names, params, readExercise, signs,
   type Call, type Calls, type Exercise, type Option } from "../lib/decisions";
 import { Timing } from "../components/Timing";
 import RailDrill from "./RailDrill";
+import { StageKey } from "../components/Stages";
 
 const briefs: Record<string, [string,string,string]> = {
   drought: ["Prairie livestock producers", "Book feed from other regions and arrange freight.", "Rain may still restore pasture. A later order could leave too little time for deliveries."],
@@ -21,7 +22,8 @@ function Picker({invalid}: {invalid:boolean}) {
   return <div className="decision-picker">
     {invalid && <p role="alert" className="flag">This selection is unavailable. Choose a timeline or a single threat below.</p>}
     <div className="linehead"><h2>Choose a timeline</h2><a href="#/timelines/bad-year">Build your own year →</a></div>
-    <p>Make one decision per threat. At the end, compare your choices with acting early, waiting or doing nothing.</p>
+    <p>Make one decision per threat: commit at one of the three warning stages, pick your own date, or hold back. At the end, compare your choices with acting at “Get ready”, waiting for “Act now” and doing nothing.</p>
+    <StageKey />
     <div className="story-choices">{STORIES.map(s => <a key={s.id} href={"#/timelines/game?story="+s.id}>
       <span className="kicker">{s.on.length} decisions</span><strong>{s.title} <span aria-hidden="true">↗</span></strong>
       <span>{s.on.map((k:string) => SCEN[k].tab).join(" · ")}</span>
@@ -82,13 +84,16 @@ function Decision({x,k,previous,commit}: {x:Exercise; k:string; previous?:Call; 
 function Debrief({x,calls,edit,apply,other,setOther}: {x:Exercise; calls:Calls; edit:(i:number)=>void; apply:(k:string,day:number)=>void; other:boolean; setOther:(v:boolean)=>void}) {
   const sim = other ? {...x,plan:!x.plan} : x;
   const mine = calculate(sim,calls), late = calculate(sim,"late");
-  const rows = [["Your decisions",mine],["At ‘Get ready’",calculate(sim,"ready")],["At ‘Act now’",late],["No response",calculate(sim,"none")]] as const;
+  const rows = [["Your decisions",mine],["Act at ‘Get ready’",calculate(sim,"ready")],["Wait for ‘Act now’",late],["No response",calculate(sim,"none")]] as const;
+  // Spending committed before the 'Act now' date would be spent even if the threat never came.
+  const committed = mine.per.reduce((a,r,i)=>a+(Number.isFinite(r.start) && r.start < late.per[i].start ? r.cost : 0),0);
+  const saved = late.total - mine.total, share = breakEven(committed, saved);
   const max = Math.max(1,...rows.map(([,v]) => v.total));
   return <div className="debrief">
     <div className="result-lead" aria-live="polite">
-      <div className="kicker">Simulated costs · millions of Canadian dollars</div>
+      <div className="kicker">Simulated costs · Canadian dollars</div>
       <h2>Your decisions cost {difference(late.total-mine.total)} {Math.abs(mine.total-late.total)<1e-6 ? "as" : "than"} waiting for ‘Act now’.</h2>
-      <p>Losses were {cad(mine.loss)} and the response cost {cad(mine.cost)}. With the “Act now” strategy, losses were {cad(late.loss)} and the response cost {cad(late.cost)}.</p>
+      <p>Losses were {cad(mine.loss)} and the response cost {cad(mine.cost)}. If you wait for “Act now”, losses are {cad(late.loss)} and the response costs {cad(late.cost)}. Figures are rounded and assume every threat arrives.</p>
     </div>
     <div className="cost-key"><span>Remaining losses</span><span>Response spending</span></div>
     {rows.map(([label,v]) => <div className="cost-line" key={label}>
@@ -108,8 +113,15 @@ function Debrief({x,calls,edit,apply,other,setOther}: {x:Exercise; calls:Calls; 
       <summary>Explore the cost of waiting · {SCEN[r.k].tab}</summary>
       <Timing x={sim} k={r.k} initial={r.start} choose={d=>apply(r.k,d)}/>
     </details></div>)}
-    <p className="context">This exercise assumes the selected shocks occur. A warning can also pass without damage. Funds committed in advance could then have served another purpose. The model cannot tell us how often that happens.</p>
-    <div className="decision-links"><a href="#/timelines/validation">How often did warnings hold up? →</a><a href="#/timelines/evidence">Did earlier action help in practice? →</a></div>
+    <section className="breakeven" aria-live="polite">
+      <h3>What if the warning comes to nothing?</h3>
+      <p>The costs above assume every threat arrives. Some warnings pass without damage. Then the {cad(committed)} you committed before “Act now” buys nothing, while waiting costs nothing because “Act now” is never reached.</p>
+      {committed === 0 ? <p>You committed nothing before “Act now”, so a false alarm would cost you nothing here.</p> :
+        share === null ? <p>Your early commitments did not save money even when the threats arrive. They would not pay off if a warning came to nothing either.</p> :
+        <p>Acting on the warning is cheaper on average only if the threats go on to arrive in <b>more than about {Math.round(100*share)} out of 100</b> warnings like this one. Below that, money spent on false alarms outweighs the {cad(saved)} saved when the threats do arrive.</p>}
+      <p className="small">This assumes none of the early spending can be recovered. If bookings can be cancelled or stocks resold, the break-even is lower. Losses and response spending also fall on different people: producers and households carry most losses, governments and industry most response costs. <a href="#/timelines/validation">Page 4.4</a> shows how often past warnings were followed by the outcome.</p>
+    </section>
+    <div className="decision-links"><a href="#/timelines/validation">How often were past warnings right? →</a><a href="#/timelines/evidence">Did earlier help work in practice? →</a></div>
   </div>;
 }
 

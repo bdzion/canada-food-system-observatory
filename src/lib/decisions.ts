@@ -72,8 +72,24 @@ export function calculate(x: Exercise, calls: Calls | "ready" | "late" | "none")
   return {per, loss, cost, total:loss+cost};
 }
 
-const money = new Intl.NumberFormat("en-CA",{maximumFractionDigits:1});
-export const cad = (m: number) => Math.abs(m)>0 && Math.abs(m)<0.05 ? "under $0.05M" : "$"+money.format(m)+"M";
+// Illustrative model outputs, so round them: $4.2M, $728M, $1.6B. Spurious
+// decimals would suggest a precision the assumptions cannot support.
+const money = (v: number, digits: number) => new Intl.NumberFormat("en-CA",{maximumFractionDigits:digits,minimumFractionDigits:digits}).format(v);
+export const cad = (m: number) => {
+  const a = Math.abs(m), sign = m < 0 ? "−" : "";
+  if (a === 0) return "$0";
+  if (a < 0.05) return "under $0.05M";
+  if (a >= 1000) return sign+"$"+money(a/1000,1)+"B";
+  return sign+"$"+money(a, a < 10 ? 1 : 0)+"M";
+};
+
+/* Break-even chance for acting on a warning. If the threat arrives, acting early
+   saves `saved`. If it does not, the early spending `committed` is assumed lost and
+   waiting costs nothing, because "Act now" is never reached. Acting early is the
+   cheaper choice on average only when the threat arrives more often than this share. */
+export function breakEven(committed: number, saved: number) {
+  return committed > 0 && saved > 0 ? committed / (committed + saved) : null;
+}
 export function difference(delta: number) {
   return Math.abs(delta) < 1e-6 ? "the same" : cad(Math.abs(delta)) + (delta > 0 ? " less" : " more");
 }

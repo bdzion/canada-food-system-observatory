@@ -4,7 +4,7 @@ import { StepFoot, StepHead } from "../components/Steps";
 import { csvDownload, rate } from "../lib/evaluation";
 
 const floodPaper="https://bfi.uchicago.edu/wp-content/uploads/2025/11/BFI_WP_2025-140.pdf";
-const droughtPaper="https://documents1.worldbank.org/curated/en/099739106042542554/pdf/IDU-91465f9e-0b3f-48d0-b44d-a79816d28283.pdf";
+const droughtPaper="https://hdl.handle.net/10986/43301";
 const recovery="https://agriculture.canada.ca/en/department/transparency/audits-evaluations/evaluation-agrirecovery";
 const canada:[number,number,string][]=[
   [19,27,"active initiatives were announced within 120 days of an assessment request."],
@@ -64,25 +64,33 @@ export default function ActionEvidence() {
   const niger=group==="Niger";
   return <><StepHead id="4.5"/>
     <div className="action-evidence">
-      <span className="kicker">Empirical assessment of anticipatory action</span>
-      <p className="context">A warning has value if someone can still act on it. Canadian records trace losses and delivery times. Studies abroad compare earlier and later assistance. Choose an example to inspect its evidence and limits.</p>
+      <p className="context">A warning has value only if someone can still act on it, and if acting earlier actually helps. This page gathers the best evidence we found on the second question: Canadian records of how fast disaster help arrives, and studies abroad that compared earlier and later help.</p>
+      <div className="evidence-summary">
+        <span className="kicker">What the evidence shows so far</span>
+        <ol>
+          <li><b>Earlier cash helped in the short term.</b> In randomized trials after floods in Nepal and Bangladesh and during a drought in Niger, more households paid early reached an acceptable diet before the later group was paid. The pooled flood result and the Niger result are clear; the Bangladesh result alone is uncertain.</li>
+          <li><b>The gap closed once everyone was paid.</b> In later surveys the differences in food consumption mostly disappeared. The flood study’s authors still see an overall gain, because early recipients were better off sooner and no worse afterwards. In Niger, food consumption favoured the later group during the lean season itself.</li>
+          <li><b>Canada has delivery records, not impact tests.</b> AgriRecovery tracks how fast help is announced and paid, and asks recipients whether it helped. No study has compared Canadian producers who received help earlier with similar producers who received it later.</li>
+        </ol>
+        <p className="small">The first two points are findings of the studies below. The third describes the gap we found; it does not mean earlier help has no value in Canada.</p>
+      </div>
       <div className="chips evidence-index">{["Canadian support","Manitoba drought","Cash transfers","Livestock protection","Testing this in Canada"].map((label,i)=>
         <button className="chip" key={label} onClick={()=>{const heading=document.querySelectorAll<HTMLElement>(".action-evidence>section>h2")[i];heading.tabIndex=-1;heading.focus({preventScroll:true});heading.scrollIntoView({block:"start"});}}>{label}</button>)}</div>
       <section className="canadian-evidence">
-        <span className="kicker">Canada · programme evaluation · 2015–16 to 2021–22</span>
+        <span className="kicker">Canada · program evaluation · 2015–16 to 2021–22</span>
         <h2>How quickly could producers count on disaster assistance?</h2>
         <p>AgriRecovery helps producers cover extraordinary costs after a disaster, such as buying feed during drought. Announcing support and paying claims are different milestones.</p>
         <div className="delivery">{canada.map(([a,b,description])=><div key={a}>
           <strong>{a} of {b}</strong><div aria-hidden="true"><i style={{width:rate(a,b)}}/></div><span>{description}</span>
         </div>)}</div>
-        <p>These are counts of initiatives. The recovery measure comes from participants’ own reports. Without comparable producers receiving earlier and later assistance, the evaluation cannot tell us how much earlier payments would have saved.</p>
+        <p>These are counts of initiatives, not producers. The 120-day figure is measured against the program’s own target. The recovery measure comes from participants’ own survey answers, which the evaluation notes tend to lean positive. With no comparison between producers paid earlier and later, the evaluation cannot tell us how much faster payment would have saved.</p>
         <a className="small" href={recovery}>Agriculture and Agri-Food Canada · Evaluation of AgriRecovery, sections on timeliness and recovery ↗</a>
       </section>
       <Manitoba/>
       <section className="trials">
-        <span className="kicker">Evidence from randomised trials</span>
+        <span className="kicker">Evidence from randomized trials</span>
         <h2>When did earlier payments improve food consumption?</h2>
-        <p>Researchers compared households receiving assistance at different times. Choose a study to see how the effect changed over the follow-up period.</p>
+        <p>In these trials, researchers chose at random which villages or households were paid earlier and which later, so the two groups were alike apart from timing. Choose a study to see how the difference changed over the follow-up surveys.</p>
         <div className="chips study-picker">{Object.keys(effects).map(k=>
           <button key={k} className="chip" aria-pressed={k===group} onClick={()=>pick(k)}>{k==="Both countries"?"Floods · pooled":k==="Niger"?"Drought · Niger":k}</button>)}</div>
         <div aria-live="polite" className="study-finding">
@@ -109,9 +117,10 @@ export default function ActionEvidence() {
       <section>
         <span className="kicker">Applying the evidence in Canada</span>
         <h2>Would booking feed earlier keep more cattle on farms?</h2>
-        <p>One Canadian test would record the drought warning, date of a feed order, delivery date and remaining days of feed. Compare similar farms offered support at different times, accounting for their initial stocks, herd size, transport access and drought severity.</p>
-        <p>Track emergency sales, feed costs and herd recovery through the next season. Count unused reservations in years when rain returns. Compare changes before and after support and check that earlier trends were similar.</p>
-        <p>No study here establishes a Canadian dollar return for the seven scenarios. The modelled costs remain conditional on the assumptions you choose.</p>
+        <p>A Canadian test is feasible. For each farm it would record the drought warning, the date of a feed order, the delivery date and how many days of feed remained. It would then compare similar farms offered support at different times, allowing for their starting stocks, herd size, transport access and drought severity.</p>
+        <p>The test should follow emergency cattle sales, feed costs and herd rebuilding into the next season. It should also count feed bookings left unused in years when rain returns, because that is the cost of a false alarm.</p>
+        <p>Much of the record already exists. AgriRecovery programs log application and payment dates, and provinces track cattle inventories. In our view, linking the two, with consent and for one drought, would be a practical first step for federal and provincial agriculture departments.</p>
+        <p>Until then, no study here gives a Canadian dollar return for the seven scenarios. The modelled costs on pages 4.2 and 4.3 depend on the assumptions you choose.</p>
         <div className="decision-links"><a className="primary" href="#/timelines/game?case=drought">Try the Prairie drought →</a><a href="#/timelines/validation">Examine warning performance →</a></div>
       </section>
     </div>
